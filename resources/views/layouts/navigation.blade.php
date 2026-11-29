@@ -4,8 +4,9 @@
             <div class="flex">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}" class="text-xl font-bold text-indigo-600">
-                        {{ config('app.name', 'HunarApp') }}
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 text-xl font-bold text-indigo-600">
+                        <img src="{{ asset('images/hunar-logo.jpg') }}" alt="Hunar logo" class="w-9 h-9 rounded-lg object-cover bg-white shadow-sm" />
+                        <span>{{ config('app.name', 'HunarApp') }}</span>
                     </a>
                 </div>
 

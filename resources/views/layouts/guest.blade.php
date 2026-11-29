@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'Laravel') }}</title>
+        <link rel="icon" type="image/jpeg" href="{{ asset('images/hunar-logo.jpg') }}" />
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -17,7 +18,8 @@
     <body class="font-sans text-gray-900 antialiased bg-gray-100">
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0">
             <div>
-                <a href="/">
+                <a href="/" class="flex items-center gap-3">
+                    <img src="{{ asset('images/hunar-logo.jpg') }}" alt="Hunar logo" class="w-12 h-12 rounded-xl object-cover bg-white shadow-md" />
                     <div class="text-3xl font-bold text-indigo-600 tracking-tight">
                         {{ config('app.name', 'HunarApp') }}
                     </div>

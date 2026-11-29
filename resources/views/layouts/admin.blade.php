@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ $title ?? 'Admin Console' }} - {{ config('app.name', 'HunarApp') }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/hunar-logo.jpg') }}" />
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -43,10 +44,8 @@
         <div class="h-20 flex items-center justify-between px-6 border-b border-slate-800/70">
             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3 group">
                 <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-violet-600 via-fuchsia-600 to-pink-500 p-0.5 shadow-lg shadow-fuchsia-500/30 group-hover:shadow-fuchsia-500/50 transition duration-300">
-                    <div class="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
-                        <svg class="w-6 h-6 text-fuchsia-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                        </svg>
+                    <div class="w-full h-full bg-white rounded-[14px] overflow-hidden flex items-center justify-center">
+                        <img src="{{ asset('images/hunar-logo.jpg') }}" alt="Hunar logo" class="w-full h-full object-cover" />
                     </div>
                 </div>
                 <div>
