@@ -170,23 +170,26 @@
             </div>
         </header>
 
-        <!-- FLASH NOTIFICATIONS -->
-        @if (session('success'))
-            <div class="mx-4 lg:mx-8 mt-6 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/20 to-cyan-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-between shadow-lg shadow-emerald-500/10">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 flex items-center justify-center text-white font-bold">✓</div>
-                    <span class="text-sm font-semibold">{{ session('success') }}</span>
-                </div>
-            </div>
-        @endif
-
-        @if (session('error'))
-            <div class="mx-4 lg:mx-8 mt-6 p-4 rounded-2xl bg-gradient-to-r from-rose-500/20 to-red-500/20 border border-rose-500/40 text-rose-300 flex items-center justify-between shadow-lg shadow-rose-500/10">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-r from-rose-500 to-red-500 flex items-center justify-center text-white font-bold">!</div>
-                    <span class="text-sm font-semibold">{{ session('error') }}</span>
-                </div>
-            </div>
+        <!-- FLASH NOTIFICATIONS VIA TOASTR -->
+        @if (session('success') || session('error') || $errors->any())
+            @push('scripts')
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        if (typeof window.showToast !== 'function') return;
+                        @if (session('success'))
+                            window.showToast(@json(session('success')), 'success');
+                        @endif
+                        @if (session('error'))
+                            window.showToast(@json(session('error')), 'error');
+                        @endif
+                        @if ($errors->any())
+                            @foreach ($errors->all() as $err)
+                                window.showToast(@json($err), 'error');
+                            @endforeach
+                        @endif
+                    });
+                </script>
+            @endpush
         @endif
 
         <!-- MAIN CONTENT AREA -->
