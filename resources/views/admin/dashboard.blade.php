@@ -3,6 +3,17 @@
 @section('header_title', 'Operational Overview')
 
 @section('header_actions')
+    @php
+        $otpEnabled = \App\Models\Setting::isOtpEnabled();
+    @endphp
+    <form method="POST" action="{{ route('admin.settings.otp.toggle') }}" class="inline">
+        @csrf
+        <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider {{ $otpEnabled ? 'bg-gradient-to-r from-emerald-600 to-teal-500 shadow-emerald-500/25' : 'bg-gradient-to-r from-slate-700 to-slate-600 shadow-slate-700/25' }} text-white shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <span class="w-2 h-2 rounded-full {{ $otpEnabled ? 'bg-white animate-pulse' : 'bg-rose-400' }}"></span>
+            <span>OTP: {{ $otpEnabled ? 'Enabled' : 'Disabled' }}</span>
+        </button>
+    </form>
+
     <a href="{{ route('admin.providers.index', ['status' => 'pending']) }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:via-orange-400 hover:to-rose-400 text-white shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
         <span>Pending KYC ({{ $pendingVerifications }})</span>

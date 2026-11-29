@@ -1,52 +1,79 @@
-<x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+@extends('layouts.auth', ['title' => 'Register - Hunar (हुनर)'])
+
+@section('content')
+  <div>
+    <h2 style="font-size:1.7rem;margin-bottom:4px;">Create your Hunar account</h2>
+    <p class="field-hint">Choose how you would like to join India's doorstep services marketplace.</p>
+
+    @include('auth.partials.role-selector')
+
+    <!-- CUSTOMER SINGLE-STEP FORM -->
+    <div id="customer-section">
+      @include('auth.partials.customer-form')
+    </div>
+
+    <!-- PROVIDER 6-STEP WIZARD -->
+    <div id="provider-section" style="display:none;">
+      <form id="provider-form" method="POST" action="{{ route('register.provider') }}" enctype="multipart/form-data" novalidate>
         @csrf
+        <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="sr-only" aria-hidden="true" />
 
-        <!-- Name -->
-        <div>
-            <label for="name" class="block font-medium text-sm text-gray-700">{{ __('Name') }}</label>
-            <input id="name" class="block mt-1 w-full rounded-md shadow-sm border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 p-2 border" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name" />
-            @error('name')
-                <p class="text-sm text-red-600 mt-2">{{ $message }}</p>
-            @enderror
+        <div id="provider-error-summary" class="error-summary" tabindex="-1" role="alert" aria-live="assertive"></div>
+
+        <!-- Wizard Progress Bar -->
+        <div class="wizard-progress" aria-live="polite">
+          <div class="progress-track">
+            <div id="wizard-progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="step-labels" id="wizard-step-labels">
+            <span class="is-active" data-label="1">1. Basics</span>
+            <span data-label="2">2. Services</span>
+            <span data-label="3">3. Cities</span>
+            <span data-label="4">4. Hours</span>
+            <span data-label="5">5. KYC</span>
+            <span data-label="6">6. Review</span>
+          </div>
         </div>
 
-        <!-- Email Address -->
-        <div class="mt-4">
-            <label for="email" class="block font-medium text-sm text-gray-700">{{ __('Email') }}</label>
-            <input id="email" class="block mt-1 w-full rounded-md shadow-sm border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 p-2 border" type="email" name="email" value="{{ old('email') }}" required autocomplete="username" />
-            @error('email')
-                <p class="text-sm text-red-600 mt-2">{{ $message }}</p>
-            @enderror
+        @include('auth.partials.provider-step-1')
+        @include('auth.partials.provider-step-2')
+        @include('auth.partials.provider-step-3')
+        @include('auth.partials.provider-step-4')
+        @include('auth.partials.provider-step-5')
+        @include('auth.partials.provider-step-6')
+
+        <div class="wizard-nav">
+          <button type="button" id="wizard-prev-btn" class="btn btn-outline" style="visibility:hidden;">&larr; Previous</button>
+          <button type="button" id="wizard-next-btn" class="btn btn-saffron">Next Step &rarr;</button>
+          <button type="submit" id="wizard-submit-btn" class="btn btn-primary" style="display:none;">Submit Application &rarr;</button>
         </div>
+      </form>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <label for="password" class="block font-medium text-sm text-gray-700">{{ __('Password') }}</label>
-            <input id="password" class="block mt-1 w-full rounded-md shadow-sm border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 p-2 border" type="password" name="password" required autocomplete="new-password" />
-            @error('password')
-                <p class="text-sm text-red-600 mt-2">{{ $message }}</p>
-            @enderror
+      <!-- Success Screen -->
+      <div id="provider-success-screen" class="success-screen" style="display:none;" role="status" aria-live="polite">
+        <div style="font-size:2.5rem;color:var(--success);">✓</div>
+        <h3 style="font-size:1.6rem;margin-top:8px;">Application Submitted!</h3>
+        <p style="color:var(--text-secondary);margin-top:8px;">
+          Your Hunar partner profile is now <strong>pending KYC verification</strong>. You will be notified once our team approves your documents.
+        </p>
+        <div id="provider-ref-badge" class="ref-badge">REF: PRO-000000</div>
+        <div style="margin-top:16px;">
+          <a href="{{ url('/') }}" class="btn btn-primary">Back to Hunar Home</a>
         </div>
+      </div>
+    </div>
+  </div>
+@endsection
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <label for="password_confirmation" class="block font-medium text-sm text-gray-700">{{ __('Confirm Password') }}</label>
-            <input id="password_confirmation" class="block mt-1 w-full rounded-md shadow-sm border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 p-2 border" type="password" name="password_confirmation" required autocomplete="new-password" />
-            @error('password_confirmation')
-                <p class="text-sm text-red-600 mt-2">{{ $message }}</p>
-            @enderror
-        </div>
-
-        <div class="flex items-center justify-between mt-6">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <button type="submit" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 active:bg-indigo-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150">
-                {{ __('Register') }}
-            </button>
-        </div>
-    </form>
-</x-guest-layout>
-
+@push('scripts')
+<script>
+  window.__HUNAR_REG_DATA__ = {
+    cities: @json($cities),
+    categories: @json($categories),
+    otpEnabled: @json($otpEnabled ?? true),
+    otpSendUrl: "{{ route('otp.send') }}",
+    otpVerifyUrl: "{{ route('otp.verify') }}"
+  };
+</script>
+<script src="{{ asset('js/hunar-register.js') }}"></script>
+@endpush

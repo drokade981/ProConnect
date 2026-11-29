@@ -8,7 +8,9 @@ use App\Models\ProviderDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminProviderController extends Controller
 {
@@ -103,10 +105,24 @@ class AdminProviderController extends Controller
         $provider = Provider::findOrFail($id);
         $provider->update([
             'verification' => $request->verification,
+            'verification_status' => $request->verification,
             'onboarded_at' => $request->verification === 'approved' ? now() : $provider->onboarded_at,
         ]);
 
         return back()->with('success', "Provider verification updated to {$request->verification}.");
+    }
+
+    /**
+     * Serve private KYC document file only to authorized admins.
+     */
+    public function downloadDocument(string $id): StreamedResponse
+    {
+        $document = ProviderDocument::findOrFail($id);
+        $path = $document->file_path;
+
+        abort_unless($path && Storage::disk('local')->exists($path), 404, 'Document file not found.');
+
+        return Storage::disk('local')->response($path);
     }
 }
 

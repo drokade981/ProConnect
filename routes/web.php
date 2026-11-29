@@ -6,12 +6,35 @@ use App\Http\Controllers\Admin\AdminCityController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminProviderController;
 use App\Http\Controllers\Admin\AdminServiceController;
+use App\Http\Controllers\Admin\AdminSettingController;
 use App\Http\Controllers\Admin\AdminTicketController;
+use App\Http\Controllers\Auth\HunarRegisterController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index']);
+
+// Hunar Registration, OTP & Public Catalog APIs
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [HunarRegisterController::class, 'show'])->name('register');
+    Route::post('/register/customer', [HunarRegisterController::class, 'registerCustomer'])
+        ->middleware('throttle:10,1')
+        ->name('register.customer');
+    Route::post('/register/provider', [HunarRegisterController::class, 'registerProvider'])
+        ->middleware('throttle:10,1')
+        ->name('register.provider');
+});
+
+Route::post('/otp/send', [HunarRegisterController::class, 'sendOtp'])
+    ->middleware('throttle:5,1')
+    ->name('otp.send');
+Route::post('/otp/verify', [HunarRegisterController::class, 'verifyOtp'])
+    ->middleware('throttle:5,1')
+    ->name('otp.verify');
+
+Route::get('/api/cities', [HunarRegisterController::class, 'cities'])->name('api.cities');
+Route::get('/api/categories', [HunarRegisterController::class, 'categories'])->name('api.categories');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -31,6 +54,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/providers', [AdminProviderController::class, 'index'])->name('providers.index');
     Route::get('/providers/{id}', [AdminProviderController::class, 'show'])->name('providers.show');
     Route::post('/providers/doc/{id}/verify', [AdminProviderController::class, 'verifyDocument'])->name('providers.verify-doc');
+    Route::get('/providers/doc/{id}/file', [AdminProviderController::class, 'downloadDocument'])->name('providers.doc-file');
     Route::post('/providers/{id}/status', [AdminProviderController::class, 'updateStatus'])->name('providers.update-status');
 
     // Services Catalog & Categories
@@ -58,6 +82,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Support Tickets & Disputes
     Route::get('/tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
     Route::post('/tickets/{id}', [AdminTicketController::class, 'update'])->name('tickets.update');
+
+    // Platform Settings (OTP Toggle)
+    Route::post('/settings/otp/toggle', [AdminSettingController::class, 'toggleOtp'])->name('settings.otp.toggle');
 });
 
 require __DIR__.'/auth.php';
