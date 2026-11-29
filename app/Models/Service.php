@@ -18,6 +18,12 @@ class Service extends Model
         'pricing_model',
         'mode',
         'duration_min',
+        'base_price',
+        'rating',
+        'reviews_label',
+        'icon_key',
+        'card_gradient',
+        'is_most_booked',
         'min_provider_experience_months',
         'attributes',
         'is_active',
@@ -27,6 +33,9 @@ class Service extends Model
     {
         return [
             'duration_min' => 'integer',
+            'base_price' => 'decimal:2',
+            'rating' => 'decimal:2',
+            'is_most_booked' => 'boolean',
             'min_provider_experience_months' => 'integer',
             'attributes' => 'array',
             'is_active' => 'boolean',

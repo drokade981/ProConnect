@@ -33,7 +33,7 @@
     <div class="container header-inner">
       <a href="{{ url('/') }}" class="brand-logo" aria-label="Hunar home">
         <img src="{{ asset('images/hunar-logo.jpg') }}" alt="Hunar logo" class="logo-img" />
-        <div class="logo-wordmark">
+x`        <div class="logo-wordmark">
           <span class="logo-title">Hunar</span>
           <span class="logo-hindi">हुनर</span>
         </div>
@@ -170,7 +170,7 @@
 
         <!-- Hero Right Collage: 4 Rounded Tiles -->
         <div class="hero-collage" aria-label="Featured service categories">
-          <a href="#row-women-salon" class="collage-tile tile-beauty">
+          <a href="#row-beauty-wellness" class="collage-tile tile-beauty">
             <span class="tile-tag">At-Home Care</span>
             <div>
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -180,7 +180,7 @@
             </div>
           </a>
 
-          <a href="#row-home-repairs" class="collage-tile tile-repair">
+          <a href="#row-plumbing" class="collage-tile tile-repair">
             <span class="tile-tag">30-Min Dispatch</span>
             <div>
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -598,6 +598,9 @@
     </svg>
   </button>
 
+  <script>
+    window.__HUNAR_DATA__ = @json($hunarData ?? []);
+  </script>
   <script src="{{ asset('js/hunar.js') }}"></script>
 </body>
 </html>

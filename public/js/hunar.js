@@ -6,18 +6,11 @@
   'use strict';
 
   // ------------------------------------------------------------------------
-  // 1. Configurable City & Data Constants
+  // 1. Database-Driven Data Payload (injected from Laravel via window.__HUNAR_DATA__)
   // ------------------------------------------------------------------------
-  const DEFAULT_CITY = 'Bengaluru';
-
-  const CITIES = {
-    Bengaluru: { eta: 44, sampleArea: 'Indiranagar, 100 Feet Rd, Bengaluru 560038' },
-    Mumbai:    { eta: 38, sampleArea: 'Powai, Hiranandani Gardens, Mumbai 400076' },
-    'Delhi NCR': { eta: 42, sampleArea: 'Sector 29, Gurugram, Delhi NCR 122001' },
-    Hyderabad: { eta: 40, sampleArea: 'Jubilee Hills, Road No. 36, Hyderabad 500033' },
-    Pune:      { eta: 36, sampleArea: 'Koregaon Park, Lane 7, Pune 411001' },
-    Jabalpur:  { eta: 32, sampleArea: 'Vijay Nagar, Jabalpur, MP 482002' },
-  };
+  const DB_DATA = window.__HUNAR_DATA__ || {};
+  const DEFAULT_CITY = DB_DATA.defaultCity || 'Bengaluru';
+  const CITIES = DB_DATA.cities || {};
 
   // Inline SVG icon library (emoji-free)
   const ICONS = {
@@ -33,93 +26,10 @@
     clock: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
   };
 
-  const CATEGORIES = [
-    { id: 'women-salon', name: "Women's Salon & Spa", arrival: 35, bg: 'linear-gradient(135deg, rgba(255,77,157,0.16), rgba(255,159,28,0.14))', iconBg: '#FF4D9D', icon: 'sparkles', targetRow: 'row-women-salon' },
-    { id: 'men-salon', name: "Men's Salon & Massage", arrival: 32, bg: 'linear-gradient(135deg, rgba(124,92,255,0.16), rgba(31,42,107,0.12))', iconBg: '#7C5CFF', icon: 'scissors', targetRow: 'row-men-massage' },
-    { id: 'cleaning', name: 'Cleaning', arrival: 40, bg: 'linear-gradient(135deg, rgba(20,184,166,0.18), rgba(163,230,53,0.14))', iconBg: '#14B8A6', icon: 'broom', targetRow: 'row-cleaning' },
-    { id: 'ac-repair', name: 'AC & Appliance Repair', arrival: 44, bg: 'linear-gradient(135deg, rgba(31,42,107,0.14), rgba(20,184,166,0.16))', iconBg: '#1F2A6B', icon: 'wind', targetRow: 'row-appliance' },
-    { id: 'home-repairs', name: 'Electrician / Plumber / Carpenter', arrival: 30, bg: 'linear-gradient(135deg, rgba(255,94,87,0.16), rgba(255,159,28,0.16))', iconBg: '#FF5E57', icon: 'wrench', targetRow: 'row-home-repairs' },
-    { id: 'doctors', name: 'Doctors at Home', arrival: 28, bg: 'linear-gradient(135deg, rgba(20,184,166,0.16), rgba(124,92,255,0.14))', iconBg: '#0D9488', icon: 'stethoscope', targetRow: 'most-booked' },
-    { id: 'engineers', name: 'Engineers & Consultants', arrival: 55, bg: 'linear-gradient(135deg, rgba(255,159,28,0.2), rgba(31,42,107,0.12))', iconBg: '#E07D00', icon: 'compass', targetRow: 'most-booked' },
-    { id: 'labour', name: 'Labour & Helpers', arrival: 45, bg: 'linear-gradient(135deg, rgba(163,230,53,0.22), rgba(20,184,166,0.14))', iconBg: '#65A30D', icon: 'users', targetRow: 'most-booked' },
-  ];
-
-  const SPOTLIGHT_BANNERS = [
-    {
-      tag: 'Summer Special',
-      title: 'Jet-Pump AC Service at ₹499',
-      desc: 'Foam-jet coil wash, drain flush & cooling check with 30-day warranty.',
-      cta: 'Book AC Service',
-      target: '#row-appliance',
-      bg: 'linear-gradient(135deg, #1F2A6B 0%, #7C5CFF 100%)',
-    },
-    {
-      tag: 'Glow Package',
-      title: 'Festive Salon at Home — 25% Off',
-      desc: 'Hyaluronic facial, waxing & pedicure by verified beauticians.',
-      cta: 'Explore Salon',
-      target: '#row-women-salon',
-      bg: 'linear-gradient(135deg, #FF4D9D 0%, #FF5E57 100%)',
-    },
-    {
-      tag: 'Deep Clean',
-      title: '2BHK Move-In Deep Cleaning',
-      desc: 'Eco-safe hospital-grade disinfectants for kitchen, bath & floors.',
-      cta: 'View Cleaning',
-      target: '#row-cleaning',
-      bg: 'linear-gradient(135deg, #0D9488 0%, #14B8A6 100%)',
-    },
-    {
-      tag: '30-Min Arrival',
-      title: 'Emergency Electrician & Plumber',
-      desc: 'MCB trips, leaking taps, geyser fixes — fixed rate card upfront.',
-      cta: 'Book Repair',
-      target: '#row-home-repairs',
-      bg: 'linear-gradient(135deg, #E07D00 0%, #FF9F1C 100%)',
-    },
-  ];
-
-  const SERVICES = [
-    { id: 'svc-1', name: 'Foam-Jet AC Service', category: 'appliance', mostBooked: true, rating: 4.9, reviews: '12.4k', duration: '45 mins', price: 499, gradient: 'linear-gradient(135deg, #1F2A6B, #7C5CFF)', icon: 'wind' },
-    { id: 'svc-2', name: 'Full Home Deep Cleaning', category: 'cleaning', mostBooked: true, rating: 4.8, reviews: '8.1k', duration: '180 mins', price: 1499, gradient: 'linear-gradient(135deg, #0D9488, #14B8A6)', icon: 'broom' },
-    { id: 'svc-3', name: 'Hydra Glow Facial & Wax', category: 'women-salon', mostBooked: true, rating: 4.9, reviews: '9.6k', duration: '75 mins', price: 999, gradient: 'linear-gradient(135deg, #FF4D9D, #FF758C)', icon: 'sparkles' },
-    { id: 'svc-4', name: 'Tap & Pipe Leakage Fix', category: 'home-repairs', mostBooked: true, rating: 4.8, reviews: '6.3k', duration: '35 mins', price: 249, gradient: 'linear-gradient(135deg, #FF5E57, #FF9F1C)', icon: 'wrench' },
-    { id: 'svc-5', name: 'Stress-Relief Head & Back Massage', category: 'men-massage', mostBooked: true, rating: 4.9, reviews: '5.2k', duration: '60 mins', price: 799, gradient: 'linear-gradient(135deg, #7C5CFF, #1F2A6B)', icon: 'scissors' },
-    { id: 'svc-6', name: 'MBBS Doctor Home Visit', category: 'doctors', mostBooked: true, rating: 4.9, reviews: '3.1k', duration: '30 mins', price: 599, gradient: 'linear-gradient(135deg, #0F766E, #14B8A6)', icon: 'stethoscope' },
-
-    // Cleaning essentials
-    { id: 'svc-7', name: 'Bathroom Intense Descaling', category: 'cleaning', mostBooked: false, rating: 4.8, reviews: '4.5k', duration: '60 mins', price: 449, gradient: 'linear-gradient(135deg, #14B8A6, #65A30D)', icon: 'broom' },
-    { id: 'svc-8', name: 'Chimney & Hob Degreasing', category: 'cleaning', mostBooked: false, rating: 4.7, reviews: '3.4k', duration: '70 mins', price: 599, gradient: 'linear-gradient(135deg, #0D9488, #1F2A6B)', icon: 'broom' },
-    { id: 'svc-9', name: 'Sofa & Carpet Shampooing', category: 'cleaning', mostBooked: false, rating: 4.8, reviews: '2.9k', duration: '90 mins', price: 699, gradient: 'linear-gradient(135deg, #14B8A6, #7C5CFF)', icon: 'broom' },
-
-    // Salon for women
-    { id: 'svc-10', name: 'Signature Haircut & Blowdry', category: 'women-salon', mostBooked: false, rating: 4.9, reviews: '5.8k', duration: '45 mins', price: 549, gradient: 'linear-gradient(135deg, #FF4D9D, #7C5CFF)', icon: 'sparkles' },
-    { id: 'svc-11', name: 'Rica Waxing Full Arms & Legs', category: 'women-salon', mostBooked: false, rating: 4.8, reviews: '7.2k', duration: '50 mins', price: 649, gradient: 'linear-gradient(135deg, #FF5E57, #FF4D9D)', icon: 'sparkles' },
-    { id: 'svc-12', name: 'Spa Pedicure & Manicure', category: 'women-salon', mostBooked: false, rating: 4.9, reviews: '4.1k', duration: '65 mins', price: 799, gradient: 'linear-gradient(135deg, #FF9F1C, #FF4D9D)', icon: 'sparkles' },
-
-    // Appliance repair
-    { id: 'svc-13', name: 'Washing Machine Diagnosis', category: 'appliance', mostBooked: false, rating: 4.7, reviews: '4.8k', duration: '40 mins', price: 299, gradient: 'linear-gradient(135deg, #1F2A6B, #14B8A6)', icon: 'wind' },
-    { id: 'svc-14', name: 'Refrigerator Cooling Check', category: 'appliance', mostBooked: false, rating: 4.8, reviews: '3.7k', duration: '45 mins', price: 349, gradient: 'linear-gradient(135deg, #7C5CFF, #14B8A6)', icon: 'wind' },
-    { id: 'svc-15', name: 'RO Water Purifier Filter Service', category: 'appliance', mostBooked: false, rating: 4.8, reviews: '5.5k', duration: '40 mins', price: 499, gradient: 'linear-gradient(135deg, #1F2A6B, #FF5E57)', icon: 'wind' },
-
-    // Home repairs
-    { id: 'svc-16', name: 'Ceiling Fan & Switchboard Repair', category: 'home-repairs', mostBooked: false, rating: 4.8, reviews: '6.9k', duration: '30 mins', price: 199, gradient: 'linear-gradient(135deg, #FF9F1C, #FF5E57)', icon: 'wrench' },
-    { id: 'svc-17', name: 'Door Lock & Hinge Carpentry', category: 'home-repairs', mostBooked: false, rating: 4.7, reviews: '3.2k', duration: '45 mins', price: 299, gradient: 'linear-gradient(135deg, #E07D00, #1F2A6B)', icon: 'wrench' },
-    { id: 'svc-18', name: 'Wall Drill & Curtain Rod Mount', category: 'home-repairs', mostBooked: false, rating: 4.9, reviews: '4.4k', duration: '30 mins', price: 249, gradient: 'linear-gradient(135deg, #FF5E57, #7C5CFF)', icon: 'wrench' },
-
-    // Massage for men
-    { id: 'svc-19', name: 'Men Haircut + Beard Grooming', category: 'men-massage', mostBooked: false, rating: 4.9, reviews: '9.1k', duration: '40 mins', price: 349, gradient: 'linear-gradient(135deg, #1F2A6B, #7C5CFF)', icon: 'scissors' },
-    { id: 'svc-20', name: 'Deep Tissue Sports Massage', category: 'men-massage', mostBooked: false, rating: 4.8, reviews: '3.9k', duration: '60 mins', price: 999, gradient: 'linear-gradient(135deg, #7C5CFF, #FF4D9D)', icon: 'scissors' },
-    { id: 'svc-21', name: 'Ayurvedic Abhyanga Therapy', category: 'men-massage', mostBooked: false, rating: 4.9, reviews: '2.6k', duration: '75 mins', price: 1199, gradient: 'linear-gradient(135deg, #E07D00, #1F2A6B)', icon: 'scissors' },
-  ];
-
-  const CATEGORY_ROWS = [
-    { id: 'row-cleaning', key: 'cleaning', title: 'Cleaning essentials', subtitle: 'Hospital-grade hygiene for kitchens, baths & sofas' },
-    { id: 'row-women-salon', key: 'women-salon', title: 'Salon for women', subtitle: 'Single-use kits, branded products, at your convenience' },
-    { id: 'row-appliance', key: 'appliance', title: 'Appliance repair', subtitle: 'AC, fridge, washing machine & RO specialists' },
-    { id: 'row-home-repairs', key: 'home-repairs', title: 'Home repairs', subtitle: 'Verified electricians, plumbers & carpenters in 30 mins' },
-    { id: 'row-men-massage', key: 'men-massage', title: 'Massage for men', subtitle: 'Relaxing therapies & sharp grooming at home' },
-  ];
+  const CATEGORIES = Array.isArray(DB_DATA.categories) ? DB_DATA.categories : [];
+  const SPOTLIGHT_BANNERS = Array.isArray(DB_DATA.banners) ? DB_DATA.banners : [];
+  const SERVICES = Array.isArray(DB_DATA.services) ? DB_DATA.services : [];
+  const CATEGORY_ROWS = Array.isArray(DB_DATA.categoryRows) ? DB_DATA.categoryRows : [];
 
   // ------------------------------------------------------------------------
   // 2. Theme Switcher (Light / Dark / System)

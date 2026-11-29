@@ -1,16 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminBannerController;
 use App\Http\Controllers\Admin\AdminBookingController;
+use App\Http\Controllers\Admin\AdminCityController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminProviderController;
 use App\Http\Controllers\Admin\AdminServiceController;
 use App\Http\Controllers\Admin\AdminTicketController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [LandingController::class, 'index']);
 
 Route::get('/dashboard', function () {
     return view('dashboard');
@@ -35,8 +36,20 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Services Catalog & Categories
     Route::get('/services', [AdminServiceController::class, 'index'])->name('services.index');
     Route::post('/services/category', [AdminServiceController::class, 'storeCategory'])->name('services.category.store');
+    Route::post('/services/category/{id}/toggle', [AdminServiceController::class, 'toggleCategory'])->name('services.category.toggle');
     Route::post('/services/service', [AdminServiceController::class, 'storeService'])->name('services.service.store');
     Route::post('/services/{id}/toggle', [AdminServiceController::class, 'toggleService'])->name('services.toggle');
+
+    // Cities Management
+    Route::get('/cities', [AdminCityController::class, 'index'])->name('cities.index');
+    Route::post('/cities', [AdminCityController::class, 'store'])->name('cities.store');
+    Route::post('/cities/{id}/toggle', [AdminCityController::class, 'toggle'])->name('cities.toggle');
+
+    // Spotlight Banners Management
+    Route::get('/banners', [AdminBannerController::class, 'index'])->name('banners.index');
+    Route::post('/banners', [AdminBannerController::class, 'store'])->name('banners.store');
+    Route::post('/banners/{id}/toggle', [AdminBannerController::class, 'toggle'])->name('banners.toggle');
+    Route::delete('/banners/{id}', [AdminBannerController::class, 'destroy'])->name('banners.destroy');
 
     // Bookings & Dispatch
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');

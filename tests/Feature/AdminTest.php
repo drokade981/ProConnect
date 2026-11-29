@@ -198,4 +198,27 @@ class AdminTest extends TestCase
             $category->delete();
         }
     }
+
+    public function test_landing_page_injects_database_data(): void
+    {
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertSee('window.__HUNAR_DATA__', false);
+        $response->assertSee('Bengaluru');
+        $response->assertSee('Foam-Jet AC Service');
+        $response->assertSee('Jet-Pump AC Service at');
+    }
+
+    public function test_admin_can_access_cities_and_banners_pages(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+
+        $this->actingAs($admin)->get('/admin/cities')
+            ->assertStatus(200)
+            ->assertSee('Cities &amp; Arrival ETA', false);
+
+        $this->actingAs($admin)->get('/admin/banners')
+            ->assertStatus(200)
+            ->assertSee('Spotlight Promo Banners');
+    }
 }

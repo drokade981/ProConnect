@@ -15,12 +15,15 @@ class City extends Model
         'state',
         'country',
         'timezone',
+        'eta_mins',
+        'sample_area',
         'is_active',
     ];
 
     protected function casts(): array
     {
         return [
+            'eta_mins' => 'integer',
             'is_active' => 'boolean',
         ];
     }

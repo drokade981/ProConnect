@@ -36,6 +36,32 @@
                         </select>
                     </div>
 
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Avg Arrival (mins)</label>
+                            <input type="number" name="avg_arrival_mins" value="35" min="10" max="180" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-fuchsia-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Icon</label>
+                            <select name="icon_key" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:border-fuchsia-500 outline-none">
+                                <option value="sparkles">Beauty / Sparkles</option>
+                                <option value="scissors">Salon / Scissors</option>
+                                <option value="broom">Cleaning / Broom</option>
+                                <option value="wind">AC / Appliance</option>
+                                <option value="wrench">Repairs / Wrench</option>
+                                <option value="stethoscope">Doctor / Medical</option>
+                                <option value="compass">Engineer / Compass</option>
+                                <option value="users">Labour / Helpers</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="show_in_rows" name="show_in_rows" value="1" checked class="rounded bg-slate-950 border-slate-800 text-fuchsia-600 focus:ring-fuchsia-500">
+                        <label for="show_in_rows" class="text-xs text-slate-300">Show as scrollable row on landing page</label>
+                    </div>
+
                     <div class="flex items-center gap-2">
                         <input type="checkbox" id="requires_license" name="requires_license" value="1" class="rounded bg-slate-950 border-slate-800 text-fuchsia-600 focus:ring-fuchsia-500">
                         <label for="requires_license" class="text-xs text-slate-300">Requires verified license (e.g. Doctor, Electrician)</label>
@@ -108,6 +134,11 @@
                         </div>
                     </div>
 
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="is_most_booked" name="is_most_booked" value="1" class="rounded bg-slate-950 border-slate-800 text-cyan-500 focus:ring-cyan-500">
+                        <label for="is_most_booked" class="text-xs text-slate-300">Feature in "Most booked services" row</label>
+                    </div>
+
                     <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-500 via-teal-500 to-blue-600 hover:from-cyan-400 hover:via-teal-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200">
                         Add Service
                     </button>
@@ -131,11 +162,12 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            @if (! $cat->is_active)
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30">
-                                    Inactive Category
-                                </span>
-                            @endif
+                            <form method="POST" action="{{ route('admin.services.category.toggle', $cat->id) }}">
+                                @csrf
+                                <button type="submit" class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition {{ $cat->is_active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:bg-rose-500/30' }}">
+                                    {{ $cat->is_active ? 'Category Active' : 'Inactive Category' }}
+                                </button>
+                            </form>
 
                             @if ($cat->requires_license)
                                 <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30">

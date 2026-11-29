@@ -35,6 +35,10 @@ class AdminServiceController extends Controller
             'name' => 'required|string|max:255',
             'parent_id' => 'nullable|exists:categories,id',
             'icon_url' => 'nullable|url',
+            'avg_arrival_mins' => 'nullable|integer|min:10|max:180',
+            'icon_key' => 'nullable|string|max:50',
+            'row_subtitle' => 'nullable|string|max:255',
+            'show_in_rows' => 'nullable|boolean',
             'requires_license' => 'nullable|boolean',
             'sort_order' => 'nullable|integer',
         ]);
@@ -44,12 +48,28 @@ class AdminServiceController extends Controller
             'slug' => Str::slug($validated['name']).'-'.time(),
             'parent_id' => $validated['parent_id'] ?? null,
             'icon_url' => $validated['icon_url'] ?? null,
+            'avg_arrival_mins' => $validated['avg_arrival_mins'] ?? 35,
+            'icon_key' => $validated['icon_key'] ?? 'sparkles',
+            'row_subtitle' => $validated['row_subtitle'] ?? null,
+            'show_in_rows' => $request->boolean('show_in_rows'),
             'requires_license' => $request->boolean('requires_license'),
             'sort_order' => $validated['sort_order'] ?? 0,
             'is_active' => true,
         ]);
 
         return back()->with('success', 'New service category created successfully.');
+    }
+
+    /**
+     * Toggle active status of a category.
+     */
+    public function toggleCategory(int $id): RedirectResponse
+    {
+        $category = Category::findOrFail($id);
+        $category->update(['is_active' => ! $category->is_active]);
+
+        $status = $category->is_active ? 'activated' : 'deactivated';
+        return back()->with('success', "Category {$category->name} has been {$status}.");
     }
 
     /**
@@ -66,6 +86,7 @@ class AdminServiceController extends Controller
             'duration_min' => 'nullable|integer|min:5',
             'base_price' => 'nullable|numeric|min:0',
             'city_id' => 'nullable|exists:cities,id',
+            'is_most_booked' => 'nullable|boolean',
         ]);
 
         $service = Service::create([
@@ -74,7 +95,9 @@ class AdminServiceController extends Controller
             'description' => $validated['description'] ?? null,
             'pricing_model' => $validated['pricing_model'],
             'mode' => $validated['mode'],
-            'duration_min' => $validated['duration_min'] ?? 60,
+            'duration_min' => $validated['duration_min'] ?? 45,
+            'base_price' => $validated['base_price'] ?? 499.00,
+            'is_most_booked' => $request->boolean('is_most_booked'),
             'is_active' => true,
         ]);
 

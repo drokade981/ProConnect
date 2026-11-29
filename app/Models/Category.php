@@ -16,6 +16,12 @@ class Category extends Model
         'name',
         'slug',
         'icon_url',
+        'avg_arrival_mins',
+        'icon_key',
+        'icon_bg',
+        'tile_bg',
+        'row_subtitle',
+        'show_in_rows',
         'requires_license',
         'sort_order',
         'is_active',
@@ -24,6 +30,8 @@ class Category extends Model
     protected function casts(): array
     {
         return [
+            'avg_arrival_mins' => 'integer',
+            'show_in_rows' => 'boolean',
             'requires_license' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',

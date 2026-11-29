@@ -300,6 +300,9 @@ class DatabaseSeeder extends Seeder
             'description' => 'Minor scratch on wall while moving the indoor unit.',
             'status' => 'open',
         ]);
+
+        // 10. Seed Hunar Landing Data (Cities, Categories, Services, Banners)
+        $this->call(MarketplaceLandingSeeder::class);
     }
 }
 
