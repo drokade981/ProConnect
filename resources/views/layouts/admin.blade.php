@@ -11,31 +11,8 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    },
-                    colors: {
-                        dark: {
-                            950: '#070913',
-                            900: '#0f172a',
-                            800: '#1e293b',
-                            700: '#334155',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- Bundled Vite Assets (Tailwind CSS, Alpine.js, Toastr + jQuery) -->
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/admin.js'])
 
     <style>
         [x-cloak] { display: none !important; }
@@ -43,9 +20,14 @@
         ::-webkit-scrollbar-track { background: #070913; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        #toast-container > div {
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            opacity: 0.96;
+        }
     </style>
 </head>
-<body class="bg-dark-950 text-slate-100 font-sans antialiased min-h-screen flex selection:bg-fuchsia-500 selection:text-white" x-data="{ sidebarOpen: false }">
+<body class="bg-dark-950 text-slate-100 font-jakarta antialiased min-h-screen flex selection:bg-fuchsia-500 selection:text-white" x-data="{ sidebarOpen: false }">
 
     <!-- Ambient Gradient Glow Effects in Background -->
     <div class="fixed top-0 left-0 w-96 h-96 bg-purple-600/15 rounded-full filter blur-3xl pointer-events-none -z-10 animate-pulse"></div>
@@ -213,6 +195,7 @@
         </main>
     </div>
 
+    @stack('scripts')
 </body>
 </html>
 

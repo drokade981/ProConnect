@@ -6,7 +6,7 @@
         <title>{{ config('app.name', 'HunarApp') }} - Home</title>
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,600&display=swap" rel="stylesheet" />
-        <script src="https://cdn.tailwindcss.com"></script>
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="antialiased bg-slate-900 text-white min-h-screen flex flex-col justify-between">
         <header class="max-w-7xl mx-auto w-full p-6 flex justify-between items-center">

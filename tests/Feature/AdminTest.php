@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Provider;
+use App\Models\Service;
 use App\Models\User;
 use Tests\TestCase;
 
@@ -139,5 +141,61 @@ class AdminTest extends TestCase
         $response = $this->actingAs($support)->get('/dashboard');
         $response->assertStatus(200);
         $response->assertSee('Admin Console');
+    }
+
+    public function test_admin_can_toggle_service_status_via_ajax(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $service = Service::first();
+        $this->assertNotNull($service);
+
+        $originalState = (bool) $service->is_active;
+
+        $response = $this->actingAs($admin)->postJson("/admin/services/{$service->id}/toggle");
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'is_active' => ! $originalState,
+            ]);
+
+        // Restore original state
+        $this->actingAs($admin)->postJson("/admin/services/{$service->id}/toggle")
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'is_active' => $originalState,
+            ]);
+    }
+
+    public function test_activating_service_under_inactive_category_returns_error_json(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+
+        $category = Category::create([
+            'name' => 'Inactive Test Category',
+            'slug' => 'inactive-test-cat-' . time(),
+            'is_active' => false,
+        ]);
+
+        $service = Service::create([
+            'category_id' => $category->id,
+            'name' => 'Blocked Service',
+            'pricing_model' => 'fixed',
+            'mode' => 'at_customer',
+            'duration_min' => 30,
+            'is_active' => false,
+        ]);
+
+        try {
+            $response = $this->actingAs($admin)->postJson("/admin/services/{$service->id}/toggle");
+            $response->assertStatus(422)
+                ->assertJson([
+                    'success' => false,
+                    'category_inactive' => true,
+                ]);
+        } finally {
+            $service->delete();
+            $category->delete();
+        }
     }
 }

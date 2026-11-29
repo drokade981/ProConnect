@@ -130,19 +130,27 @@
                             </div>
                         </div>
 
-                        @if ($cat->requires_license)
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                                License Required
-                            </span>
-                        @endif
+                        <div class="flex items-center gap-2">
+                            @if (! $cat->is_active)
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                                    Inactive Category
+                                </span>
+                            @endif
+
+                            @if ($cat->requires_license)
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                                    License Required
+                                </span>
+                            @endif
+                        </div>
                     </div>
 
                     <!-- Services list under category -->
                     <div class="divide-y divide-slate-800/60">
                         @forelse ($cat->services as $service)
-                            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" data-service-row="{{ $service->id }}">
                                 <div>
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
                                         <h5 class="text-sm font-bold text-white">{{ $service->name }}</h5>
                                         <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 uppercase tracking-wide">
                                             {{ $service->pricing_model }}
@@ -152,6 +160,7 @@
                                         </span>
                                     </div>
                                     <p class="text-xs text-slate-400 mt-0.5">Estimated Duration: {{ $service->duration_min ?? 60 }} mins</p>
+                                    <div class="js-service-response mt-1.5 empty:hidden"></div>
                                 </div>
 
                                 <div class="flex items-center gap-3">
@@ -161,17 +170,11 @@
                                         </span>
                                     @endif
 
-                                    <form method="POST" action="{{ route('admin.services.toggle', $service->id) }}">
+                                    <form method="POST" action="{{ route('admin.services.toggle', $service->id) }}" class="js-toggle-service-form" data-service-id="{{ $service->id }}">
                                         @csrf
-                                        @if ($service->is_active)
-                                            <button type="submit" class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/20 hover:opacity-90">
-                                                Active
-                                            </button>
-                                        @else
-                                            <button type="submit" class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400 hover:text-white">
-                                                Inactive
-                                            </button>
-                                        @endif
+                                        <button type="submit" class="js-toggle-btn inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all duration-200 {{ $service->is_active ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md shadow-emerald-500/20 hover:opacity-90' : 'bg-slate-800 text-slate-400 hover:text-white' }}">
+                                            {{ $service->is_active ? 'Active' : 'Inactive' }}
+                                        </button>
                                     </form>
                                 </div>
                             </div>
@@ -188,4 +191,97 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const activeClasses = ['bg-gradient-to-r', 'from-emerald-500', 'to-teal-500', 'text-white', 'shadow-md', 'shadow-emerald-500/20', 'hover:opacity-90'];
+        const inactiveClasses = ['bg-slate-800', 'text-slate-400', 'hover:text-white'];
+
+        document.querySelectorAll('.js-toggle-service-form').forEach((form) => {
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+
+                const button = form.querySelector('.js-toggle-btn');
+                const serviceRow = form.closest('[data-service-row]');
+                const responseSlot = serviceRow ? serviceRow.querySelector('.js-service-response') : null;
+
+                if (!button) return;
+
+                const originalText = button.textContent.trim();
+                const spinnerSvg = '<svg class="animate-spin h-3 w-3 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+
+                button.disabled = true;
+                button.classList.add('opacity-75', 'cursor-wait');
+                button.innerHTML = `${spinnerSvg}<span>${originalText}</span>`;
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok || data.success === false) {
+                        const errorMessage = data.message || 'Unable to update service status. Please try again.';
+                        button.textContent = originalText;
+
+                        if (data.category_inactive && responseSlot) {
+                            responseSlot.innerHTML = '';
+                            const note = document.createElement('span');
+                            note.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+                            note.textContent = errorMessage;
+                            responseSlot.appendChild(note);
+                        }
+
+                        if (typeof window.showToast === 'function') {
+                            window.showToast(errorMessage, 'error');
+                        }
+                        return;
+                    }
+
+                    // Update button state without page reload
+                    const isActive = Boolean(data.is_active);
+                    button.textContent = isActive ? 'Active' : 'Inactive';
+                    if (isActive) {
+                        button.classList.remove(...inactiveClasses);
+                        button.classList.add(...activeClasses);
+                    } else {
+                        button.classList.remove(...activeClasses);
+                        button.classList.add(...inactiveClasses);
+                    }
+
+                    if (responseSlot) {
+                        responseSlot.innerHTML = '';
+                        if (data.category_inactive) {
+                            const note = document.createElement('span');
+                            note.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                            note.textContent = 'Parent category is currently inactive.';
+                            responseSlot.appendChild(note);
+                        }
+                    }
+
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(data.message || 'Service status updated.', 'success');
+                    }
+                } catch (err) {
+                    button.textContent = originalText;
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Network error while updating service status.', 'error');
+                    }
+                } finally {
+                    button.disabled = false;
+                    button.classList.remove('opacity-75', 'cursor-wait');
+                }
+            });
+        });
+    });
+</script>
+@endpush
 

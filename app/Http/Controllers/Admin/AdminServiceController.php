@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\City;
 use App\Models\CityServicePrice;
 use App\Models\Service;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -93,13 +94,41 @@ class AdminServiceController extends Controller
     /**
      * Toggle active status of a service.
      */
-    public function toggleService(int $id): RedirectResponse
+    public function toggleService(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $service = Service::findOrFail($id);
+        $service = Service::with('category')->findOrFail($id);
+
+        // Prevent activating a service if its parent category is inactive
+        if (! $service->is_active && $service->category && ! $service->category->is_active) {
+            $errorMsg = "Category \"{$service->category->name}\" is inactive. Activate the category before enabling \"{$service->name}\".";
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'category_inactive' => true,
+                    'is_active' => (bool) $service->is_active,
+                    'message' => $errorMsg,
+                ], 422);
+            }
+
+            return back()->with('error', $errorMsg);
+        }
+
         $service->update(['is_active' => ! $service->is_active]);
 
         $status = $service->is_active ? 'activated' : 'deactivated';
-        return back()->with('success', "Service {$service->name} has been {$status}.");
+        $message = "Service {$service->name} has been {$status}.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'is_active' => (bool) $service->is_active,
+                'category_inactive' => $service->category ? ! $service->category->is_active : false,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 }
 
