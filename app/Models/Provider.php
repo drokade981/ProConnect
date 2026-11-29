@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Provider extends Model
@@ -21,8 +22,11 @@ class Provider extends Model
         'agency_id',
         'display_name',
         'bio',
+        'dob',
+        'gender',
         'experience_months',
         'verification',
+        'verification_status',
         'is_online',
         'last_location',
         'last_seen_at',
@@ -30,12 +34,15 @@ class Provider extends Model
         'rating_count',
         'jobs_completed',
         'acceptance_rate',
+        'emergency_available',
+        'travel_other_cities',
         'onboarded_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'dob' => 'date',
             'experience_months' => 'integer',
             'is_online' => 'boolean',
             'last_seen_at' => 'datetime',
@@ -43,8 +50,25 @@ class Provider extends Model
             'rating_count' => 'integer',
             'jobs_completed' => 'integer',
             'acceptance_rate' => 'decimal:2',
+            'emergency_available' => 'boolean',
+            'travel_other_cities' => 'boolean',
             'onboarded_at' => 'datetime',
         ];
+    }
+
+    public function scopeApproved($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('verification_status', 'approved')
+              ->orWhere('verification', 'approved');
+        });
+    }
+
+    public function offeredServices(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class, 'provider_services', 'provider_id', 'service_id')
+            ->withPivot(['category_id', 'experience_months', 'pricing_model', 'license_number', 'is_enabled'])
+            ->withTimestamps();
     }
 
     public function user(): BelongsTo

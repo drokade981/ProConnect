@@ -42,6 +42,11 @@ class Service extends Model
         ];
     }
 
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

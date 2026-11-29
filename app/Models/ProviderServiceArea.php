@@ -15,12 +15,14 @@ class ProviderServiceArea extends Model
         'city_id',
         'center',
         'radius_km',
+        'pincodes',
     ];
 
     protected function casts(): array
     {
         return [
             'radius_km' => 'decimal:2',
+            'pincodes' => 'array',
         ];
     }
 

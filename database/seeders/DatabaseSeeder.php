@@ -301,8 +301,12 @@ class DatabaseSeeder extends Seeder
             'status' => 'open',
         ]);
 
-        // 10. Seed Hunar Landing Data (Cities, Categories, Services, Banners)
-        $this->call(MarketplaceLandingSeeder::class);
+        // 10. Seed Hunar Landing Data & Registration Catalog (Cities, Categories, Services, Banners)
+        $this->call([
+            CitySeeder::class,
+            CategoryAndServiceSeeder::class,
+            MarketplaceLandingSeeder::class,
+        ]);
     }
 }
 

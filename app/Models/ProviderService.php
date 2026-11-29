@@ -17,6 +17,10 @@ class ProviderService extends Model
     protected $fillable = [
         'provider_id',
         'service_id',
+        'category_id',
+        'experience_months',
+        'pricing_model',
+        'license_number',
         'custom_price',
         'is_enabled',
     ];
@@ -24,9 +28,15 @@ class ProviderService extends Model
     protected function casts(): array
     {
         return [
+            'experience_months' => 'integer',
             'custom_price' => 'decimal:2',
             'is_enabled' => 'boolean',
         ];
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     public function provider(): BelongsTo

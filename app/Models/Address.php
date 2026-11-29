@@ -20,6 +20,8 @@ class Address extends Model
         'landmark',
         'city_id',
         'pincode',
+        'latitude',
+        'longitude',
         'location',
         'is_default',
     ];
@@ -27,6 +29,8 @@ class Address extends Model
     protected function casts(): array
     {
         return [
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
             'is_default' => 'boolean',
         ];
     }

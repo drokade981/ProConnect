@@ -28,6 +28,11 @@ class City extends Model
         ];
     }
 
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
+
     public function addresses(): HasMany
     {
         return $this->hasMany(Address::class);

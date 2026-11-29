@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,11 @@ class ProviderDocument extends Model
         'provider_id',
         'doc_type',
         'doc_number',
+        'doc_number_encrypted',
+        'doc_number_last4',
+        'doc_number_hash',
         'file_url',
+        'file_path',
         'issued_by',
         'expires_on',
         'status',
@@ -23,12 +28,27 @@ class ProviderDocument extends Model
         'reviewed_at',
     ];
 
+    protected $hidden = [
+        'doc_number_encrypted',
+        'doc_number_hash',
+    ];
+
     protected function casts(): array
     {
         return [
+            'doc_number_encrypted' => 'encrypted',
             'expires_on' => 'date',
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    protected function maskedDocNumber(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->doc_number_last4
+                ? 'XXXX-XXXX-' . $this->doc_number_last4
+                : null
+        );
     }
 
     public function provider(): BelongsTo
