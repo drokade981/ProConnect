@@ -263,4 +263,28 @@ class AdminTest extends TestCase
         $providerUser->refresh();
         $this->assertEquals('active', $providerUser->status);
     }
+
+    public function test_admin_can_update_service_price_via_ajax(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $service = Service::first();
+        $this->assertNotNull($service);
+
+        $originalPrice = $service->base_price;
+
+        $this->actingAs($admin)->postJson("/admin/services/{$service->id}/price", [
+            'base_price' => 899.50,
+        ])->assertStatus(200)->assertJson([
+            'success' => true,
+            'base_price' => '899.50',
+        ]);
+
+        $service->refresh();
+        $this->assertEquals('899.50', number_format((float) $service->base_price, 2, '.', ''));
+
+        // Restore original price
+        $this->actingAs($admin)->postJson("/admin/services/{$service->id}/price", [
+            'base_price' => $originalPrice,
+        ])->assertStatus(200);
+    }
 }

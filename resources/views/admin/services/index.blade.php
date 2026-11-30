@@ -195,12 +195,40 @@
                                     <div class="js-service-response mt-1.5 empty:hidden"></div>
                                 </div>
 
-                                <div class="flex items-center gap-3">
-                                    @if ($service->cityPrices->first())
-                                        <span class="text-sm font-bold text-emerald-400 font-mono">
-                                            ₹{{ number_format($service->cityPrices->first()->base_price, 2) }}
-                                        </span>
-                                    @endif
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    @php
+                                        $displayPrice = number_format((float) ($service->cityPrices->first()?->base_price ?? $service->base_price ?? 499), 2, '.', '');
+                                    @endphp
+                                    <div class="js-price-wrapper inline-flex items-center gap-2">
+                                        <!-- Read-only price + Edit Icon -->
+                                        <div class="js-price-view inline-flex items-center gap-1.5">
+                                            <span class="text-sm font-bold text-emerald-400 font-mono">
+                                                ₹<span class="js-price-display">{{ number_format((float) $displayPrice, 2) }}</span>
+                                            </span>
+                                            <button type="button" class="js-edit-price-btn p-1.5 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 transition" title="Edit price" aria-label="Edit price for {{ $service->name }}">
+                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                                </svg>
+                                            </button>
+                                        </div>
+
+                                        <!-- Editable form (hidden & disabled until edit icon clicked) -->
+                                        <form method="POST" action="{{ route('admin.services.update-price', $service->id) }}" class="js-update-price-form hidden items-center gap-1.5" data-original-price="{{ $displayPrice }}">
+                                            @csrf
+                                            <div class="relative flex items-center">
+                                                <span class="absolute left-2.5 text-xs font-bold text-emerald-400 pointer-events-none">₹</span>
+                                                <input type="number" step="0.01" min="0" name="base_price" value="{{ $displayPrice }}" disabled required aria-label="Price for {{ $service->name }}" class="w-24 pl-6 pr-2 py-1 rounded-lg bg-slate-950 border border-cyan-500/60 text-xs font-mono font-bold text-emerald-400 focus:border-cyan-400 outline-none">
+                                            </div>
+                                            <button type="submit" class="js-price-btn inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/20 hover:opacity-90 transition">
+                                                Save
+                                            </button>
+                                            <button type="button" class="js-cancel-price-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800/80 transition" title="Cancel" aria-label="Cancel editing price">
+                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    </div>
 
                                     <form method="POST" action="{{ route('admin.services.toggle', $service->id) }}" class="js-toggle-service-form" data-service-id="{{ $service->id }}">
                                         @csrf
@@ -310,6 +338,100 @@
                 } finally {
                     button.disabled = false;
                     button.classList.remove('opacity-75', 'cursor-wait');
+                }
+            });
+        });
+
+        // Click Edit icon to unlock price input, Cancel/Escape to lock it back
+        document.querySelectorAll('.js-price-wrapper').forEach((wrapper) => {
+            const viewBox = wrapper.querySelector('.js-price-view');
+            const displaySpan = wrapper.querySelector('.js-price-display');
+            const editBtn = wrapper.querySelector('.js-edit-price-btn');
+            const form = wrapper.querySelector('.js-update-price-form');
+            const priceInput = form?.querySelector('input[name="base_price"]');
+            const cancelBtn = form?.querySelector('.js-cancel-price-btn');
+            const saveBtn = form?.querySelector('.js-price-btn');
+
+            if (!viewBox || !editBtn || !form || !priceInput) return;
+
+            const openEdit = () => {
+                viewBox.classList.add('hidden');
+                form.classList.remove('hidden');
+                form.classList.add('inline-flex');
+                priceInput.disabled = false;
+                priceInput.focus();
+                priceInput.select();
+            };
+
+            const closeEdit = (resetValue = true) => {
+                if (resetValue) {
+                    priceInput.value = form.dataset.originalPrice || priceInput.value;
+                }
+                priceInput.disabled = true;
+                form.classList.add('hidden');
+                form.classList.remove('inline-flex');
+                viewBox.classList.remove('hidden');
+            };
+
+            editBtn.addEventListener('click', openEdit);
+            cancelBtn?.addEventListener('click', () => closeEdit(true));
+            priceInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeEdit(true);
+            });
+
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                if (!saveBtn) return;
+
+                const originalText = saveBtn.textContent.trim();
+                const spinnerSvg = '<svg class="animate-spin h-3 w-3 text-current" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>';
+
+                saveBtn.disabled = true;
+                saveBtn.classList.add('opacity-75', 'cursor-wait');
+                saveBtn.innerHTML = `${spinnerSvg}<span>Saving</span>`;
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: JSON.stringify({ base_price: priceInput.value }),
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok || data.success === false) {
+                        const msg = data.message || 'Unable to update price.';
+                        if (typeof window.showToast === 'function') window.showToast(msg, 'error');
+                        return;
+                    }
+
+                    if (data.base_price) {
+                        priceInput.value = data.base_price;
+                        form.dataset.originalPrice = data.base_price;
+                        if (displaySpan) {
+                            displaySpan.textContent = Number(data.base_price).toLocaleString('en-IN', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                            });
+                        }
+                    }
+
+                    closeEdit(false);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(data.message || 'Price updated.', 'success');
+                    }
+                } catch (err) {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Network error while updating price.', 'error');
+                    }
+                } finally {
+                    saveBtn.disabled = false;
+                    saveBtn.classList.remove('opacity-75', 'cursor-wait');
+                    saveBtn.textContent = originalText;
                 }
             });
         });

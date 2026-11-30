@@ -153,5 +153,44 @@ class AdminServiceController extends Controller
 
         return back()->with('success', $message);
     }
+
+    /**
+     * Update the base price (and optional city-specific price) of a service.
+     */
+    public function updatePrice(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'base_price' => 'required|numeric|min:0|max:999999',
+            'city_id' => 'nullable|exists:cities,id',
+        ]);
+
+        $service = Service::findOrFail($id);
+        $newPrice = round((float) $validated['base_price'], 2);
+
+        if (! empty($validated['city_id'])) {
+            CityServicePrice::updateOrCreate(
+                ['service_id' => $service->id, 'city_id' => $validated['city_id']],
+                [
+                    'base_price' => $newPrice,
+                    'unit_label' => $service->pricing_model === 'hourly' ? 'hour' : 'visit',
+                    'platform_commission_pct' => 20.00,
+                ]
+            );
+        } else {
+            $service->update(['base_price' => $newPrice]);
+        }
+
+        $message = "Price for {$service->name} updated to ₹" . number_format($newPrice, 2) . '.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'base_price' => number_format($newPrice, 2, '.', ''),
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
 }
 

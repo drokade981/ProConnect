@@ -71,6 +71,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/services/category/{id}/toggle', [AdminServiceController::class, 'toggleCategory'])->name('services.category.toggle');
     Route::post('/services/service', [AdminServiceController::class, 'storeService'])->name('services.service.store');
     Route::post('/services/{id}/toggle', [AdminServiceController::class, 'toggleService'])->name('services.toggle');
+    Route::post('/services/{id}/price', [AdminServiceController::class, 'updatePrice'])->name('services.update-price');
 
     // Cities Management
     Route::get('/cities', [AdminCityController::class, 'index'])->name('cities.index');
