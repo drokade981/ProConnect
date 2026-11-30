@@ -35,7 +35,7 @@ class AdminTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin');
         $response->assertStatus(200);
         $response->assertSee('Operational Overview');
-        $response->assertSee('Urban');
+        $response->assertSee('Admin Control');
     }
 
     public function test_admin_can_access_providers_list(): void
@@ -220,5 +220,47 @@ class AdminTest extends TestCase
         $this->actingAs($admin)->get('/admin/banners')
             ->assertStatus(200)
             ->assertSee('Spotlight Promo Banners');
+    }
+
+    public function test_admin_can_list_view_and_block_unblock_users_and_providers(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $providerUser = User::where('role', 'provider')->first();
+        $this->assertNotNull($providerUser);
+
+        // List & view details
+        $this->actingAs($admin)->get('/admin/users')
+            ->assertStatus(200)
+            ->assertSee('Users &amp; Account Directory', false);
+
+        $this->actingAs($admin)->get("/admin/users/{$providerUser->id}")
+            ->assertStatus(200)
+            ->assertSee($providerUser->full_name);
+
+        // Block provider
+        $this->actingAs($admin)->post("/admin/users/{$providerUser->id}/toggle-block")
+            ->assertRedirect();
+
+        $providerUser->refresh();
+        $this->assertEquals('suspended', $providerUser->status);
+        $this->assertFalse((bool) $providerUser->provider->is_online);
+
+        // Blocked user cannot log in
+        auth()->logout();
+        $this->post('/login', [
+            'email' => $providerUser->email,
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Blocked user with existing session is logged out by EnsureUserIsActive
+        $this->actingAs($providerUser)->get('/dashboard')->assertRedirect('/login');
+        $this->assertGuest();
+
+        // Unblock provider
+        $this->actingAs($admin)->post("/admin/users/{$providerUser->id}/toggle-block")
+            ->assertRedirect();
+        $providerUser->refresh();
+        $this->assertEquals('active', $providerUser->status);
     }
 }

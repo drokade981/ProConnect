@@ -49,7 +49,7 @@
                     </div>
                 </div>
                 <div>
-                    <span class="text-xl font-extrabold bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">Urban<span class="text-fuchsia-500">Ops</span></span>
+                    <span class="text-xl font-extrabold bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">Hunar<span class="text-fuchsia-500">App</span></span>
                     <span class="block text-[10px] tracking-widest font-bold uppercase text-fuchsia-400">Admin Control</span>
                 </div>
             </a>
@@ -70,6 +70,13 @@
             </a>
 
             <p class="px-3 pt-5 text-[11px] font-bold tracking-wider uppercase text-slate-500 mb-2">Marketplace Core</p>
+
+            <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-3.5 py-3 rounded-xl font-semibold text-sm transition-all duration-200 {{ request()->routeIs('admin.users.*') ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-fuchsia-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <span>Users & Accounts</span>
+            </a>
 
             <a href="{{ route('admin.providers.index') }}" class="flex items-center justify-between px-3.5 py-3 rounded-xl font-semibold text-sm transition-all duration-200 {{ request()->routeIs('admin.providers.*') ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-fuchsia-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
                 <div class="flex items-center gap-3">

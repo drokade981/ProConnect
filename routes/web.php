@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminProviderController;
 use App\Http\Controllers\Admin\AdminServiceController;
 use App\Http\Controllers\Admin\AdminSettingController;
 use App\Http\Controllers\Admin\AdminTicketController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\HunarRegisterController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\ProfileController;
@@ -49,6 +50,13 @@ Route::middleware('auth')->group(function () {
 // Admin Panel Routes with 'admin' middleware protection
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // Users & Account Management
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::get('/users/{id}', [AdminUserController::class, 'show'])->name('users.show');
+    Route::post('/users/{id}/toggle-block', [AdminUserController::class, 'toggleBlock'])->name('users.toggle-block');
+    Route::post('/users/{id}/role', [AdminUserController::class, 'updateRole'])->name('users.update-role');
+    Route::delete('/users/{id}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
     // Providers & KYC
     Route::get('/providers', [AdminProviderController::class, 'index'])->name('providers.index');

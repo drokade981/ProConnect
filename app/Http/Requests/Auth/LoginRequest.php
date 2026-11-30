@@ -49,6 +49,14 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (Auth::user()?->status !== 'active') {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Your account has been blocked or suspended. Please contact Hunar support.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
