@@ -99,6 +99,25 @@
                                     <span>GST (18%)</span>
                                     <span class="font-mono font-semibold" id="quote-tax">₹{{ number_format($initialQuote['tax'] ?? 0, 2) }}</span>
                                 </div>
+                                <div class="flex justify-between text-emerald-700 font-medium {{ ($initialQuote['discount'] ?? 0) > 0 ? '' : 'hidden' }}" id="quote-discount-row">
+                                    <span>Referral Credits (<span id="quote-credits-label">{{ $initialQuote['credits_applied'] ?? 0 }}</span> pts)</span>
+                                    <span class="font-mono font-semibold" id="quote-discount">-₹{{ number_format($initialQuote['discount'] ?? 0, 2) }}</span>
+                                </div>
+
+                                @if((Auth::user()->credit_balance ?? 0) > 0 && (\App\Models\Setting::getMaxCreditPerBooking() > 0))
+                                    <div class="pt-2 border-t border-indigo-200/70">
+                                        <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                                            <input type="checkbox" name="use_credits" id="use_credits" value="1"
+                                                {{ old('use_credits') ? 'checked' : '' }}
+                                                class="mt-0.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
+                                            <span class="text-xs text-indigo-900 leading-snug">
+                                                Redeem referral credits
+                                                <span class="font-semibold">(Balance: {{ Auth::user()->credit_balance }} pts, max {{ \App\Models\Setting::getMaxCreditPerBooking() }} pts / booking)</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                @endif
+
                                 <div class="border-t border-indigo-200 pt-2 flex justify-between font-extrabold text-indigo-950 text-base">
                                     <span>Total Payable</span>
                                     <span class="font-mono" id="quote-total">₹{{ number_format($initialQuote['total'] ?? 0, 2) }}</span>
@@ -204,10 +223,12 @@
                     ? selectedOpt.dataset.cityId
                     : (citySelect?.value || '');
 
+                const useCreditsCheckbox = document.getElementById('use_credits');
                 const params = new URLSearchParams({
                     service_id: serviceInput.value,
                     quantity: qtyInput.value || 1,
                     city_id: cityId,
+                    use_credits: useCreditsCheckbox && useCreditsCheckbox.checked ? '1' : '0',
                 });
 
                 const res = await fetch(`{{ route('api.bookings.quote') }}?${params.toString()}`, {
@@ -221,6 +242,13 @@
                 document.getElementById('quote-qty-label').textContent = q.quantity;
                 document.getElementById('quote-subtotal').textContent = `₹${Number(q.subtotal).toFixed(2)}`;
                 document.getElementById('quote-tax').textContent = `₹${Number(q.tax).toFixed(2)}`;
+                const discountRow = document.getElementById('quote-discount-row');
+                if (discountRow) {
+                    const discountVal = Number(q.discount || 0);
+                    discountRow.classList.toggle('hidden', discountVal <= 0);
+                    document.getElementById('quote-credits-label').textContent = q.credits_applied || 0;
+                    document.getElementById('quote-discount').textContent = `-₹${discountVal.toFixed(2)}`;
+                }
                 document.getElementById('quote-total').textContent = `₹${Number(q.total).toFixed(2)}`;
             }
 
@@ -239,6 +267,7 @@
 
             qtyInput?.addEventListener('change', refreshQuote);
             citySelect?.addEventListener('change', refreshQuote);
+            document.getElementById('use_credits')?.addEventListener('change', refreshQuote);
             addressSelect?.addEventListener('change', () => {
                 if (newAddressBox) {
                     newAddressBox.classList.toggle('hidden', Boolean(addressSelect.value));

@@ -19,7 +19,7 @@ use Illuminate\View\View;
 
 class HunarRegisterController extends Controller
 {
-    public function show(): View
+    public function show(Request $request): View
     {
         $cities = City::active()->orderBy('name')->get(['id', 'name', 'state']);
         $categories = Category::active()
@@ -28,8 +28,9 @@ class HunarRegisterController extends Controller
             ->get(['id', 'name', 'slug', 'icon', 'icon_key', 'requires_license']);
 
         $otpEnabled = Setting::isOtpEnabled();
+        $referralCode = strtoupper(trim((string) $request->query('ref', '')));
 
-        return view('auth.register', compact('cities', 'categories', 'otpEnabled'));
+        return view('auth.register', compact('cities', 'categories', 'otpEnabled', 'referralCode'));
     }
 
     public function sendOtp(Request $request, OtpService $otpService): JsonResponse

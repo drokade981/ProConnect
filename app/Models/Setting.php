@@ -30,5 +30,15 @@ class Setting extends Model
         $val = static::getValue('otp_verification_enabled', '1');
         return filter_var($val, FILTER_VALIDATE_BOOLEAN);
     }
+
+    public static function getReferralBonusPoints(): int
+    {
+        return max(0, (int) static::getValue('referral_bonus_points', '50'));
+    }
+
+    public static function getMaxCreditPerBooking(): int
+    {
+        return max(0, (int) static::getValue('max_credit_per_booking', '10'));
+    }
 }
 

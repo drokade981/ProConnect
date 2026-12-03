@@ -248,6 +248,49 @@
                 </div>
             </div>
         </div>
+
+        <!-- Referral & Credit Limits Settings -->
+        <div class="mt-6 bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-6 shadow-xl">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                        Referral & Credit Program Limits
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1">Control how many referral credit points new referrers earn and the maximum credits a user can redeem per service request.</p>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('admin.settings.referral.update') }}" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                @csrf
+                <div>
+                    <label for="max_credit_per_booking" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Max Credits Per Service Request</label>
+                    <input type="number" min="0" max="10000" id="max_credit_per_booking" name="max_credit_per_booking"
+                        value="{{ old('max_credit_per_booking', \App\Models\Setting::getMaxCreditPerBooking()) }}"
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-950/70 border border-slate-700/80 text-white text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    @error('max_credit_per_booking')
+                        <p class="text-xs text-rose-400 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="referral_bonus_points" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Referral Sign-Up Bonus (Points)</label>
+                    <input type="number" min="0" max="10000" id="referral_bonus_points" name="referral_bonus_points"
+                        value="{{ old('referral_bonus_points', \App\Models\Setting::getReferralBonusPoints()) }}"
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-950/70 border border-slate-700/80 text-white text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    @error('referral_bonus_points')
+                        <p class="text-xs text-rose-400 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <button type="submit"
+                        class="w-full md:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold shadow-lg shadow-indigo-500/20 transition cursor-pointer">
+                        Save Credit Limits
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 @endsection
 

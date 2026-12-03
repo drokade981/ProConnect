@@ -60,7 +60,7 @@ class CustomerBookingController extends Controller
             : ($addresses->first()?->city_id ?? $cities->first()?->id);
 
         $initialQuote = $selectedService
-            ? $pricingService->calculateQuote($selectedService->id, $cityIdForQuote, 1)
+            ? $pricingService->calculateQuote($selectedService->id, $cityIdForQuote, 1, 0, (int) ($user?->credit_balance ?? 0))
             : null;
 
         return view('bookings.create', compact(
@@ -82,12 +82,21 @@ class CustomerBookingController extends Controller
             'service_id' => ['required', 'exists:services,id'],
             'city_id' => ['nullable', 'exists:cities,id'],
             'quantity' => ['nullable', 'numeric', 'min:1', 'max:20'],
+            'use_credits' => ['nullable', 'boolean'],
+            'credits_to_redeem' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        $userBalance = (int) (Auth::user()?->credit_balance ?? 0);
+        $requestedCredits = ! empty($validated['use_credits'])
+            ? (int) ($validated['credits_to_redeem'] ?? \App\Models\Setting::getMaxCreditPerBooking())
+            : 0;
 
         $quote = $pricingService->calculateQuote(
             (int) $validated['service_id'],
             isset($validated['city_id']) ? (int) $validated['city_id'] : null,
-            (float) ($validated['quantity'] ?? 1)
+            (float) ($validated['quantity'] ?? 1),
+            $requestedCredits,
+            $userBalance
         );
 
         return response()->json([
@@ -114,6 +123,8 @@ class CustomerBookingController extends Controller
             'address_line2' => ['nullable', 'string', 'max:255'],
             'landmark' => ['nullable', 'string', 'max:255'],
             'customer_notes' => ['nullable', 'string', 'max:500'],
+            'use_credits' => ['nullable', 'boolean'],
+            'credits_to_redeem' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $booking = $dispatchService->createAndDispatchBooking(Auth::user(), $validated);

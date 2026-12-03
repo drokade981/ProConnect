@@ -15,6 +15,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProviderJobController;
+use App\Http\Controllers\ReferralController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index']);
@@ -50,6 +51,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+    Route::get('/referrals', [ReferralController::class, 'index'])->name('referrals.index');
 
     Route::get('/provider/requests', [ProviderJobController::class, 'index'])->name('provider.requests');
     Route::post('/provider/requests/{assignment}/accept', [ProviderJobController::class, 'accept'])->name('provider.requests.accept');
@@ -113,8 +116,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/tickets', [AdminTicketController::class, 'index'])->name('tickets.index');
     Route::post('/tickets/{id}', [AdminTicketController::class, 'update'])->name('tickets.update');
 
-    // Platform Settings (OTP Toggle)
+    // Platform Settings (OTP & Referral Limits)
     Route::post('/settings/otp/toggle', [AdminSettingController::class, 'toggleOtp'])->name('settings.otp.toggle');
+    Route::post('/settings/referral', [AdminSettingController::class, 'updateReferralSettings'])->name('settings.referral.update');
 });
 
 require __DIR__.'/auth.php';

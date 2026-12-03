@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Address;
+use App\Models\Notification;
+use App\Models\ReferralTransaction;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -14,9 +16,9 @@ class CustomerRegistrationService
     public function register(array $data): User
     {
         return DB::transaction(function () use ($data) {
-            $referredBy = null;
+            $referrer = null;
             if (! empty($data['referral_code'])) {
-                $referredBy = User::where('referral_code', $data['referral_code'])->value('id');
+                $referrer = User::where('referral_code', $data['referral_code'])->lockForUpdate()->first();
             }
 
             $user = User::create([
@@ -29,8 +31,32 @@ class CustomerRegistrationService
                 'language' => $data['language'] ?? 'en',
                 'status' => 'active',
                 'referral_code' => $this->generateUniqueReferralCode(),
-                'referred_by' => $referredBy,
+                'referred_by' => $referrer?->id,
             ]);
+
+            if ($referrer) {
+                $bonus = Setting::getReferralBonusPoints();
+                if ($bonus > 0) {
+                    $referrer->increment('credit_balance', $bonus);
+
+                    ReferralTransaction::create([
+                        'user_id' => $referrer->id,
+                        'related_user_id' => $user->id,
+                        'type' => 'earned',
+                        'points' => $bonus,
+                        'description' => "Referral bonus for {$user->full_name} registering on Hunar",
+                    ]);
+
+                    Notification::create([
+                        'user_id' => $referrer->id,
+                        'channel' => 'push',
+                        'title' => "You earned {$bonus} Referral Credits!",
+                        'body' => "{$user->full_name} joined Hunar using your referral link. {$bonus} credits added to your wallet.",
+                        'data' => ['type' => 'referral_bonus'],
+                        'sent_at' => now(),
+                    ]);
+                }
+            }
 
             $lat = isset($data['latitude']) && $data['latitude'] !== '' ? (float) $data['latitude'] : 19.0760;
             $lng = isset($data['longitude']) && $data['longitude'] !== '' ? (float) $data['longitude'] : 72.8777;

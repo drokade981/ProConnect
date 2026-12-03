@@ -99,7 +99,7 @@
 
     <div class="field">
       <label for="cust_referral_code">Referral Code (Optional)</label>
-      <input id="cust_referral_code" name="referral_code" type="text" class="input" placeholder="e.g. HNRABC123" />
+      <input id="cust_referral_code" name="referral_code" type="text" value="{{ $referralCode ?? '' }}" class="input" placeholder="e.g. HNRABC123" />
       <span class="field-error" data-error-for="referral_code"></span>
     </div>
 

@@ -36,6 +36,7 @@ class User extends Authenticatable
         'status',
         'referral_code',
         'referred_by',
+        'credit_balance',
     ];
 
     /**
@@ -59,7 +60,13 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'credit_balance' => 'integer',
         ];
+    }
+
+    public function referralTransactions(): HasMany
+    {
+        return $this->hasMany(ReferralTransaction::class);
     }
 
     public function scopeActive($query)

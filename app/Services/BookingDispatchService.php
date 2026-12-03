@@ -10,7 +10,9 @@ use App\Models\BookingStatusHistory;
 use App\Models\Notification;
 use App\Models\Payment;
 use App\Models\Provider;
+use App\Models\ReferralTransaction;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -55,7 +57,18 @@ class BookingDispatchService
                 ]);
             }
 
-            $quote = $this->pricingService->calculateQuote($service->id, $address->city_id, $quantity);
+            $lockedCustomer = User::where('id', $customer->id)->lockForUpdate()->firstOrFail();
+            $requestedCredits = ! empty($data['use_credits'])
+                ? (int) ($data['credits_to_redeem'] ?? Setting::getMaxCreditPerBooking())
+                : 0;
+
+            $quote = $this->pricingService->calculateQuote(
+                $service->id,
+                $address->city_id,
+                $quantity,
+                $requestedCredits,
+                (int) $lockedCustomer->credit_balance
+            );
 
             $booking = Booking::create([
                 'customer_id' => $customer->id,
@@ -71,6 +84,18 @@ class BookingDispatchService
                 'completion_otp' => (string) random_int(1000, 9999),
                 'customer_notes' => $data['customer_notes'] ?? null,
             ]);
+
+            if ($quote['credits_applied'] > 0) {
+                $lockedCustomer->decrement('credit_balance', $quote['credits_applied']);
+                $shortRef = strtoupper(substr($booking->id, 0, 8));
+                ReferralTransaction::create([
+                    'user_id' => $lockedCustomer->id,
+                    'booking_id' => $booking->id,
+                    'type' => 'redeemed',
+                    'points' => -$quote['credits_applied'],
+                    'description' => "Redeemed {$quote['credits_applied']} credits on booking #{$shortRef}",
+                ]);
+            }
 
             BookingItem::create([
                 'booking_id' => $booking->id,
