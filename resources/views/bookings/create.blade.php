@@ -82,7 +82,7 @@
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-6 space-y-5">
                         <h3 class="text-lg font-bold text-gray-900">Booking Summary &amp; Charges</h3>
 
-                        <form method="POST" action="{{ route('bookings.store') }}" class="space-y-4">
+                        <form id="booking-checkout-form" method="POST" action="{{ route('bookings.store') }}" data-quote-url="{{ route('api.bookings.quote') }}" class="space-y-4">
                             @csrf
                             <input type="hidden" id="book_service_id" name="service_id" value="{{ $selectedService?->id }}" />
 
@@ -208,72 +208,5 @@
         </div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const serviceInput = document.getElementById('book_service_id');
-            const qtyInput = document.getElementById('book_quantity');
-            const addressSelect = document.getElementById('book_address_id');
-            const citySelect = document.getElementById('book_city_id');
-            const newAddressBox = document.getElementById('new-address-fields');
-
-            async function refreshQuote() {
-                if (!serviceInput.value) return;
-                const selectedOpt = addressSelect?.options[addressSelect.selectedIndex];
-                const cityId = (addressSelect && addressSelect.value && selectedOpt?.dataset.cityId)
-                    ? selectedOpt.dataset.cityId
-                    : (citySelect?.value || '');
-
-                const useCreditsCheckbox = document.getElementById('use_credits');
-                const params = new URLSearchParams({
-                    service_id: serviceInput.value,
-                    quantity: qtyInput.value || 1,
-                    city_id: cityId,
-                    use_credits: useCreditsCheckbox && useCreditsCheckbox.checked ? '1' : '0',
-                });
-
-                const res = await fetch(`{{ route('api.bookings.quote') }}?${params.toString()}`, {
-                    headers: { 'Accept': 'application/json' },
-                });
-                const data = await res.json().catch(() => null);
-                if (!data || !data.quote) return;
-
-                const q = data.quote;
-                document.getElementById('quote-service-name').textContent = q.service_name;
-                document.getElementById('quote-qty-label').textContent = q.quantity;
-                document.getElementById('quote-subtotal').textContent = `₹${Number(q.subtotal).toFixed(2)}`;
-                document.getElementById('quote-tax').textContent = `₹${Number(q.tax).toFixed(2)}`;
-                const discountRow = document.getElementById('quote-discount-row');
-                if (discountRow) {
-                    const discountVal = Number(q.discount || 0);
-                    discountRow.classList.toggle('hidden', discountVal <= 0);
-                    document.getElementById('quote-credits-label').textContent = q.credits_applied || 0;
-                    document.getElementById('quote-discount').textContent = `-₹${discountVal.toFixed(2)}`;
-                }
-                document.getElementById('quote-total').textContent = `₹${Number(q.total).toFixed(2)}`;
-            }
-
-            document.querySelectorAll('.js-select-service').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.js-select-service').forEach((b) => {
-                        b.classList.remove('border-indigo-600', 'ring-2', 'ring-indigo-200');
-                        b.classList.add('border-gray-200');
-                    });
-                    btn.classList.remove('border-gray-200');
-                    btn.classList.add('border-indigo-600', 'ring-2', 'ring-indigo-200');
-                    serviceInput.value = btn.dataset.serviceId;
-                    refreshQuote();
-                });
-            });
-
-            qtyInput?.addEventListener('change', refreshQuote);
-            citySelect?.addEventListener('change', refreshQuote);
-            document.getElementById('use_credits')?.addEventListener('change', refreshQuote);
-            addressSelect?.addEventListener('change', () => {
-                if (newAddressBox) {
-                    newAddressBox.classList.toggle('hidden', Boolean(addressSelect.value));
-                }
-                refreshQuote();
-            });
-        });
-    </script>
+    @vite(['resources/js/bookings-create.js'])
 </x-app-layout>

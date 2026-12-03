@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/admin.js',
                 'resources/js/auth.js',
+                'resources/js/bookings-create.js',
             ],
             refresh: true,
         }),
