@@ -50,10 +50,13 @@
                             @php
                                 $isSelected = $selectedService && $selectedService->id === $svc->id;
                                 $svcPrice = $svc->base_price ?? 499;
+                                $svcCityPrices = $svc->cityPrices->pluck('base_price', 'city_id')->map(fn ($p) => (float) $p);
                             @endphp
                             <button type="button"
                                     class="js-select-service text-left p-4 rounded-xl border-2 transition bg-white shadow-sm hover:border-indigo-400 {{ $isSelected ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-gray-200' }}"
-                                    data-service-id="{{ $svc->id }}">
+                                    data-service-id="{{ $svc->id }}"
+                                    data-base-price="{{ (float) $svcPrice }}"
+                                    data-city-prices='@json($svcCityPrices)'>
                                 <div class="flex justify-between items-start gap-2">
                                     <div>
                                         <span class="text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
@@ -82,7 +85,11 @@
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-6 space-y-5">
                         <h3 class="text-lg font-bold text-gray-900">Booking Summary &amp; Charges</h3>
 
-                        <form id="booking-checkout-form" method="POST" action="{{ route('bookings.store') }}" data-quote-url="{{ route('api.bookings.quote') }}" class="space-y-4">
+                        <form id="booking-checkout-form" method="POST" action="{{ route('bookings.store') }}"
+                            data-quote-url="{{ route('api.bookings.quote') }}"
+                            data-credit-balance="{{ (int) (Auth::user()->credit_balance ?? 0) }}"
+                            data-max-credits="{{ (int) \App\Models\Setting::getMaxCreditPerBooking() }}"
+                            class="space-y-4">
                             @csrf
                             <input type="hidden" id="book_service_id" name="service_id" value="{{ $selectedService?->id }}" />
 

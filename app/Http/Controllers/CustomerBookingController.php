@@ -79,8 +79,8 @@ class CustomerBookingController extends Controller
     public function quote(Request $request, BookingPricingService $pricingService): JsonResponse
     {
         $validated = $request->validate([
-            'service_id' => ['required', 'exists:services,id'],
-            'city_id' => ['nullable', 'exists:cities,id'],
+            'service_id' => ['required', 'integer', 'min:1'],
+            'city_id' => ['nullable', 'integer', 'min:1'],
             'quantity' => ['nullable', 'numeric', 'min:1', 'max:20'],
             'use_credits' => ['nullable', 'boolean'],
             'credits_to_redeem' => ['nullable', 'integer', 'min:0'],
