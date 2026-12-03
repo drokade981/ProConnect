@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                My Bookings &amp; Notifications
+                My Bookings
             </h2>
             <a href="{{ route('bookings.create') }}" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-indigo-500 transition">
                 + Book New Service
@@ -15,20 +15,6 @@
             @if (session('success'))
                 <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
                     {{ session('success') }}
-                </div>
-            @endif
-
-            @if ($notifications->isNotEmpty())
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Recent Updates</h3>
-                    <div class="space-y-2">
-                        @foreach ($notifications->take(4) as $note)
-                            <a href="{{ route('notifications.open', $note->id) }}" class="block p-3 rounded-lg bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-100 text-sm transition">
-                                <div class="font-bold text-indigo-950">{{ $note->title }}</div>
-                                <div class="text-xs text-gray-600">{{ $note->body }}</div>
-                            </a>
-                        @endforeach
-                    </div>
                 </div>
             @endif
 
@@ -83,8 +69,14 @@
                         </div>
                     </div>
                 @empty
-                    <div class="bg-white rounded-xl p-12 text-center text-gray-500 border border-gray-200">
-                        You have no bookings yet. <a href="{{ route('bookings.create') }}" class="text-indigo-600 font-bold hover:underline">Book your first service &rarr;</a>
+                    <div class="bg-white rounded-xl p-12 text-center text-gray-500 border border-gray-200 space-y-3">
+                        <p>You have no customer bookings yet. <a href="{{ route('bookings.create') }}" class="text-indigo-600 font-bold hover:underline">Book your first service &rarr;</a></p>
+                        @if (Auth::user()->role === 'provider')
+                            <p class="text-xs text-gray-500">
+                                Logged in as a <strong>Provider</strong>? View incoming customer requests at
+                                <a href="{{ route('provider.requests') }}" class="text-indigo-600 font-bold hover:underline">Job Requests &rarr;</a>
+                            </p>
+                        @endif
                     </div>
                 @endforelse
             </div>

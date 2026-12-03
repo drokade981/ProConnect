@@ -17,8 +17,12 @@ use Illuminate\View\View;
 
 class CustomerBookingController extends Controller
 {
-    public function index(Request $request, BookingPricingService $pricingService): View
+    public function index(Request $request, BookingPricingService $pricingService): View|RedirectResponse
     {
+        if (Auth::user()?->role === 'provider') {
+            return redirect()->route('provider.requests')->with('error', 'Service providers cannot book services.');
+        }
+
         $search = trim((string) $request->query('q', ''));
         $categoryId = $request->query('category_id');
         $selectedCityId = $request->query('city_id');
@@ -94,6 +98,10 @@ class CustomerBookingController extends Controller
 
     public function store(Request $request, BookingDispatchService $dispatchService): JsonResponse|RedirectResponse
     {
+        if (Auth::user()?->role === 'provider') {
+            abort(403, 'Service providers cannot book services.');
+        }
+
         $validated = $request->validate([
             'service_id' => ['required', 'exists:services,id'],
             'quantity' => ['nullable', 'numeric', 'min:1', 'max:20'],
@@ -126,19 +134,18 @@ class CustomerBookingController extends Controller
         return redirect()->route('bookings.my')->with('success', $msg);
     }
 
-    public function myBookings(): View
+    public function myBookings(): View|RedirectResponse
     {
+        if (Auth::user()?->role === 'provider') {
+            return redirect()->route('provider.requests');
+        }
+
         $bookings = Booking::with(['items.service', 'provider.user', 'payment', 'address.city'])
             ->where('customer_id', Auth::id())
             ->latest()
             ->get();
 
-        $notifications = Notification::where('user_id', Auth::id())
-            ->latest()
-            ->take(10)
-            ->get();
-
-        return view('bookings.index', compact('bookings', 'notifications'));
+        return view('bookings.index', compact('bookings'));
     }
 
     public function show(string $id): View

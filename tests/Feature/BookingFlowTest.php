@@ -258,5 +258,32 @@ class BookingFlowTest extends TestCase
         if ($otherCustomer) {
             $this->actingAs($otherCustomer)->get("/bookings/{$booking->id}")->assertStatus(403);
         }
+
+        // Dedicated notifications page loads separately for both customer and provider
+        $this->actingAs($customer)->get('/notifications')->assertStatus(200)->assertSee('Notifications');
+        $this->actingAs($pro->user)->get('/notifications')->assertStatus(200)->assertSee('Notifications');
+        $this->actingAs($pro->user)->get('/provider/requests')->assertStatus(200)->assertSee('Provider Job Requests');
+    }
+
+    public function test_provider_cannot_book_service_and_is_redirected_to_job_requests(): void
+    {
+        $service = Service::active()->first();
+        $city = City::first();
+        $pro = $this->createApprovedProvider($service, '9877700055', 'pro5.nobook@example.com', 'No Book Pro');
+
+        // Provider visiting /book or /my-bookings is redirected to /provider/requests
+        $this->actingAs($pro->user)->get('/book')->assertRedirect(route('provider.requests'));
+        $this->actingAs($pro->user)->get('/my-bookings')->assertRedirect(route('provider.requests'));
+
+        // Provider submitting POST /book gets 403 Forbidden
+        $this->actingAs($pro->user)->postJson('/book', [
+            'service_id' => $service->id,
+            'quantity' => 1,
+            'scheduled_start' => now()->addHours(2)->format('Y-m-d H:i:s'),
+            'payment_method' => 'upi',
+            'city_id' => $city->id,
+            'pincode' => '560038',
+            'address_line1' => 'Street 1',
+        ])->assertStatus(403);
     }
 }

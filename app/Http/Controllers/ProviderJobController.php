@@ -36,17 +36,11 @@ class ProviderJobController extends Controller
             ->latest()
             ->get();
 
-        $notifications = Notification::where('user_id', Auth::id())
-            ->latest()
-            ->take(15)
-            ->get();
-
         return view('provider.requests', compact(
             'provider',
             'offeredAssignments',
             'pastAssignments',
-            'myBookings',
-            'notifications'
+            'myBookings'
         ));
     }
 

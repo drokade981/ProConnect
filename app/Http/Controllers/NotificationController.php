@@ -5,9 +5,26 @@ namespace App\Http\Controllers;
 use App\Models\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
+    /**
+     * Display dedicated notifications page for customer or provider.
+     */
+    public function index(): View
+    {
+        $notifications = Notification::where('user_id', Auth::id())
+            ->latest()
+            ->paginate(20);
+
+        $unreadCount = Notification::where('user_id', Auth::id())
+            ->whereNull('read_at')
+            ->count();
+
+        return view('notifications.index', compact('notifications', 'unreadCount'));
+    }
+
     /**
      * Mark notification as read and redirect to its booking detail page.
      */

@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Provider Job Requests &amp; Notifications
+                Provider Job Requests
             </h2>
             <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $provider->verification === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
                 KYC: {{ $provider->verification }}
@@ -27,24 +27,7 @@
                 </div>
             @endif
 
-            <!-- 1. Notifications Feed -->
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                <h3 class="text-sm font-bold uppercase tracking-wider text-gray-500 mb-3">
-                    Notifications ({{ $notifications->count() }})
-                </h3>
-                <div class="space-y-2 max-h-56 overflow-y-auto">
-                    @forelse ($notifications as $note)
-                        <a href="{{ route('notifications.open', $note->id) }}" class="block p-3 rounded-lg border {{ ($note->data['type'] ?? '') === 'booking_offer_cancelled' ? 'bg-gray-50 hover:bg-gray-100 border-gray-200 text-gray-600' : 'bg-amber-50/70 hover:bg-amber-100/70 border-amber-200 text-gray-900' }} text-sm transition">
-                            <div class="font-bold">{{ $note->title }}</div>
-                            <div class="text-xs">{{ $note->body }}</div>
-                        </a>
-                    @empty
-                        <p class="text-xs text-gray-500 italic">No notifications yet.</p>
-                    @endforelse
-                </div>
-            </div>
-
-            <!-- 2. Pending Job Offers -->
+            <!-- 1. Pending Job Offers -->
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-gray-500 mb-4">
                     Incoming Service Requests ({{ $offeredAssignments->count() }})

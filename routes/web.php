@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-bookings', [CustomerBookingController::class, 'myBookings'])->name('bookings.my');
     Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show'])->name('bookings.show');
 
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 

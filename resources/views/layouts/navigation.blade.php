@@ -16,13 +16,15 @@
                         {{ __('Dashboard') }}
                     </a>
 
-                    <a href="{{ route('bookings.create') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('bookings.create') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
-                        Book Service
-                    </a>
+                    @if (! Auth::check() || Auth::user()->role !== 'provider')
+                        <a href="{{ route('bookings.create') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('bookings.create') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
+                            Book Service
+                        </a>
 
-                    <a href="{{ route('bookings.my') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('bookings.my') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
-                        My Bookings
-                    </a>
+                        <a href="{{ route('bookings.my') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('bookings.my') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
+                            My Bookings
+                        </a>
+                    @endif
 
                     @auth
                         @if (Auth::user()->role === 'provider')
@@ -30,6 +32,10 @@
                                 Job Requests
                             </a>
                         @endif
+
+                        <a href="{{ route('notifications.index') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('notifications.*') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
+                            Notifications
+                        </a>
                     @endauth
 
                     @auth
@@ -105,13 +111,16 @@
                                     <div class="px-4 py-6 text-center text-xs text-gray-500">No notifications yet.</div>
                                 @endforelse
                             </div>
+                            <a href="{{ route('notifications.index') }}" class="block px-4 py-2.5 text-center text-xs font-bold text-indigo-600 border-t border-gray-100 hover:bg-indigo-50/50 transition">
+                                View all notifications &rarr;
+                            </a>
                         </div>
                     </div>
 
                     <a href="{{ route('profile.edit') }}" class="text-sm font-medium text-gray-700 hover:text-indigo-600">
                         {{ Auth::user()->name }}
                     </a>
-                    <form method="POST" action="{{ route('logout') }}" class="inline">
+                    <form method="POST" action="{{ route('logout') }}" class="inline ms-2">
                         @csrf
                         <button type="submit" class="text-sm text-gray-500 hover:text-red-600">
                             {{ __('Log Out') }}
@@ -144,18 +153,23 @@
         <a href="{{ route('dashboard') }}" class="block text-base font-medium {{ request()->routeIs('dashboard') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
             {{ __('Dashboard') }}
         </a>
-        <a href="{{ route('bookings.create') }}" class="block text-base font-medium {{ request()->routeIs('bookings.create') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
-            Book Service
-        </a>
-        <a href="{{ route('bookings.my') }}" class="block text-base font-medium {{ request()->routeIs('bookings.my') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
-            My Bookings
-        </a>
+        @if (! Auth::check() || Auth::user()->role !== 'provider')
+            <a href="{{ route('bookings.create') }}" class="block text-base font-medium {{ request()->routeIs('bookings.create') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+                Book Service
+            </a>
+            <a href="{{ route('bookings.my') }}" class="block text-base font-medium {{ request()->routeIs('bookings.my') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+                My Bookings
+            </a>
+        @endif
         @auth
             @if (Auth::user()->role === 'provider')
                 <a href="{{ route('provider.requests') }}" class="block text-base font-medium {{ request()->routeIs('provider.*') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
                     Job Requests
                 </a>
             @endif
+            <a href="{{ route('notifications.index') }}" class="block text-base font-medium {{ request()->routeIs('notifications.*') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+                Notifications
+            </a>
         @endauth
         <button type="button" id="app-theme-toggle-mobile" class="hunar-theme-toggle" aria-label="Switch theme">
             <span>Theme:</span>
