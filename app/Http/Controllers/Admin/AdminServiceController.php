@@ -138,6 +138,7 @@ class AdminServiceController extends Controller
         }
 
         $service->update(['is_active' => ! $service->is_active]);
+        app(\App\Services\ServiceCacheService::class)->forget($service->id);
 
         $status = $service->is_active ? 'activated' : 'deactivated';
         $message = "Service {$service->name} has been {$status}.";
@@ -179,6 +180,8 @@ class AdminServiceController extends Controller
         } else {
             $service->update(['base_price' => $newPrice]);
         }
+
+        app(\App\Services\ServiceCacheService::class)->forget($service->id);
 
         $message = "Price for {$service->name} updated to ₹" . number_format($newPrice, 2) . '.';
 
