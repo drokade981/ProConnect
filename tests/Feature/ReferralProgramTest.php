@@ -78,7 +78,7 @@ class ReferralProgramTest extends TestCase
 
         $this->assertTrue(
             Notification::where('user_id', $referrer->id)
-                ->where('title', 'Referral Bonus Earned!')
+                ->where('title', 'You earned 50 Referral Credits!')
                 ->exists()
         );
     }
@@ -121,7 +121,7 @@ class ReferralProgramTest extends TestCase
             'service_id' => $service->id,
             'quantity' => 1,
             'scheduled_start' => now()->addHours(4)->format('Y-m-d H:i:s'),
-            'payment_method' => 'cod',
+            'payment_method' => 'upi',
             'city_id' => $city->id,
             'pincode' => '560038',
             'address_line1' => 'Flat 101, HSR Layout',
@@ -138,7 +138,7 @@ class ReferralProgramTest extends TestCase
             'user_id' => $referrer->id,
             'booking_id' => $booking1->id,
             'type' => 'redeemed',
-            'points' => 10,
+            'points' => -10,
         ]);
 
         // 4. Non-admin cannot change referral credit settings
@@ -170,7 +170,7 @@ class ReferralProgramTest extends TestCase
             'service_id' => $service->id,
             'quantity' => 1,
             'scheduled_start' => now()->addHours(5)->format('Y-m-d H:i:s'),
-            'payment_method' => 'cod',
+            'payment_method' => 'upi',
             'city_id' => $city->id,
             'pincode' => '560038',
             'address_line1' => 'Flat 101, HSR Layout',
