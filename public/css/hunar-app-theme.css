@@ -1,0 +1,189 @@
+/* ==========================================================================
+   Hunar (हुनर) — Customer & Provider Light / Dark Theme
+   Matches the landing page palette (#FFF6E5 cream / #0B1020 navy)
+   ========================================================================== */
+
+:root {
+  --hunar-indigo: #1F2A6B;
+  --hunar-saffron: #FF9F1C;
+  --hunar-cream: #FFF6E5;
+  --hunar-coral: #FF5E57;
+  --hunar-teal: #14B8A6;
+  --hunar-violet: #7C5CFF;
+
+  --app-bg: #FFF6E5;
+  --app-surface: #FFFFFF;
+  --app-surface-alt: #FFFDF9;
+  --app-elevated: #FFF0D4;
+  --app-border: rgba(31, 42, 107, 0.14);
+  --app-text: #141B4D;
+  --app-text-secondary: #3D4570;
+  --app-text-muted: #555E85;
+}
+
+[data-theme="dark"] {
+  --app-bg: #0B1020;
+  --app-surface: #131B33;
+  --app-surface-alt: #182240;
+  --app-elevated: #1D284A;
+  --app-border: rgba(255, 255, 255, 0.12);
+  --app-text: #F8FAFC;
+  --app-text-secondary: #CBD5E1;
+  --app-text-muted: #94A3B8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --app-bg: #0B1020;
+    --app-surface: #131B33;
+    --app-surface-alt: #182240;
+    --app-elevated: #1D284A;
+    --app-border: rgba(255, 255, 255, 0.12);
+    --app-text: #F8FAFC;
+    --app-text-secondary: #CBD5E1;
+    --app-text-muted: #94A3B8;
+  }
+}
+
+body.hunar-app-body {
+  background-color: var(--app-bg) !important;
+  color: var(--app-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+body.hunar-app-body h1,
+body.hunar-app-body h2,
+body.hunar-app-body h3,
+body.hunar-app-body h4 {
+  font-family: 'Baloo 2', 'Inter', system-ui, sans-serif;
+}
+
+/* Navbar & Header Surfaces */
+.hunar-app-nav,
+.hunar-app-header {
+  background-color: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+/* Card & Form Surfaces in Dark Mode */
+[data-theme="dark"] .hunar-app-body .bg-white {
+  background-color: var(--app-surface) !important;
+  color: var(--app-text);
+}
+
+[data-theme="dark"] .hunar-app-body .bg-gray-50,
+[data-theme="dark"] .hunar-app-body .bg-gray-100 {
+  background-color: var(--app-surface-alt) !important;
+}
+
+[data-theme="dark"] .hunar-app-body .bg-indigo-50,
+[data-theme="dark"] .hunar-app-body .bg-indigo-50\/70,
+[data-theme="dark"] .hunar-app-body .bg-indigo-50\/40,
+[data-theme="dark"] .hunar-app-body .bg-indigo-50\/30 {
+  background-color: var(--app-elevated) !important;
+  border-color: rgba(124, 92, 255, 0.35) !important;
+}
+
+[data-theme="dark"] .hunar-app-body .bg-amber-50\/70 {
+  background-color: rgba(255, 159, 28, 0.12) !important;
+  border-color: rgba(255, 159, 28, 0.3) !important;
+}
+
+[data-theme="dark"] .hunar-app-body .text-gray-900,
+[data-theme="dark"] .hunar-app-body .text-gray-800,
+[data-theme="dark"] .hunar-app-body .text-indigo-950 {
+  color: var(--app-text) !important;
+}
+
+[data-theme="dark"] .hunar-app-body .text-gray-700,
+[data-theme="dark"] .hunar-app-body .text-gray-600 {
+  color: var(--app-text-secondary) !important;
+}
+
+[data-theme="dark"] .hunar-app-body .text-gray-500,
+[data-theme="dark"] .hunar-app-body .text-gray-400 {
+  color: var(--app-text-muted) !important;
+}
+
+[data-theme="dark"] .hunar-app-body .border-gray-100,
+[data-theme="dark"] .hunar-app-body .border-gray-200,
+[data-theme="dark"] .hunar-app-body .border-gray-300,
+[data-theme="dark"] .hunar-app-body .border-indigo-100,
+[data-theme="dark"] .hunar-app-body .border-indigo-200 {
+  border-color: var(--app-border) !important;
+}
+
+[data-theme="dark"] .hunar-app-body input[type="text"],
+[data-theme="dark"] .hunar-app-body input[type="search"],
+[data-theme="dark"] .hunar-app-body input[type="email"],
+[data-theme="dark"] .hunar-app-body input[type="number"],
+[data-theme="dark"] .hunar-app-body input[type="datetime-local"],
+[data-theme="dark"] .hunar-app-body input[type="password"],
+[data-theme="dark"] .hunar-app-body select,
+[data-theme="dark"] .hunar-app-body textarea {
+  background-color: var(--app-surface-alt) !important;
+  border-color: var(--app-border) !important;
+  color: var(--app-text) !important;
+}
+
+/* System Dark Preference (when no explicit data-theme) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .bg-white {
+    background-color: var(--app-surface) !important;
+    color: var(--app-text);
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .bg-gray-50,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .bg-gray-100 {
+    background-color: var(--app-surface-alt) !important;
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .bg-indigo-50,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .bg-indigo-50\/70,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .bg-indigo-50\/40 {
+    background-color: var(--app-elevated) !important;
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .text-gray-900,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .text-gray-800,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .text-indigo-950 {
+    color: var(--app-text) !important;
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .text-gray-700,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .text-gray-600 {
+    color: var(--app-text-secondary) !important;
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .text-gray-500 {
+    color: var(--app-text-muted) !important;
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .border-gray-100,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .border-gray-200,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body .border-gray-300 {
+    border-color: var(--app-border) !important;
+  }
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body input,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body select,
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .hunar-app-body textarea {
+    background-color: var(--app-surface-alt) !important;
+    border-color: var(--app-border) !important;
+    color: var(--app-text) !important;
+  }
+}
+
+.hunar-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--app-border);
+  background-color: var(--app-surface-alt);
+  color: var(--app-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 200ms ease;
+}
+
+.hunar-theme-toggle:hover {
+  border-color: var(--hunar-saffron);
+}

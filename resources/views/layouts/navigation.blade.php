@@ -1,4 +1,4 @@
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
+<nav x-data="{ open: false }" class="bg-white border-b border-gray-100 hunar-app-nav">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
             <div class="flex">
@@ -43,8 +43,21 @@
                 </div>
             </div>
 
-            <!-- Settings Dropdown / Notifications / Profile & Logout (Desktop) -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6 space-x-4">
+            <!-- Settings Dropdown / Theme / Notifications / Profile & Logout (Desktop) -->
+            <div class="hidden sm:flex sm:items-center sm:ms-6 space-x-3">
+                <button type="button" id="app-theme-toggle" class="hunar-theme-toggle" aria-label="Switch theme">
+                    <svg id="app-icon-sun" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="display:none;" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                    </svg>
+                    <svg id="app-icon-moon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="display:none;" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                    <svg id="app-icon-system" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" />
+                    </svg>
+                    <span id="app-theme-label">System</span>
+                </button>
+
                 @auth
                     @php
                         $navNotifications = \App\Models\Notification::where('user_id', Auth::id())
@@ -131,6 +144,23 @@
         <a href="{{ route('dashboard') }}" class="block text-base font-medium {{ request()->routeIs('dashboard') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
             {{ __('Dashboard') }}
         </a>
+        <a href="{{ route('bookings.create') }}" class="block text-base font-medium {{ request()->routeIs('bookings.create') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+            Book Service
+        </a>
+        <a href="{{ route('bookings.my') }}" class="block text-base font-medium {{ request()->routeIs('bookings.my') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+            My Bookings
+        </a>
+        @auth
+            @if (Auth::user()->role === 'provider')
+                <a href="{{ route('provider.requests') }}" class="block text-base font-medium {{ request()->routeIs('provider.*') ? 'text-indigo-600 font-semibold' : 'text-gray-600 hover:text-gray-900' }}">
+                    Job Requests
+                </a>
+            @endif
+        @endauth
+        <button type="button" id="app-theme-toggle-mobile" class="hunar-theme-toggle" aria-label="Switch theme">
+            <span>Theme:</span>
+            <span id="app-theme-label-mobile">System</span>
+        </button>
 
         @auth
             @if (in_array(Auth::user()->role ?? '', ['admin', 'support']))
@@ -159,3 +189,55 @@
         @endauth
     </div>
 </nav>
+
+<script>
+    (function () {
+        const KEY = 'hunar_theme';
+        const MODES = ['system', 'light', 'dark'];
+        const LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
+
+        const btnDesktop = document.getElementById('app-theme-toggle');
+        const btnMobile = document.getElementById('app-theme-toggle-mobile');
+        const labelDesktop = document.getElementById('app-theme-label');
+        const labelMobile = document.getElementById('app-theme-label-mobile');
+        const iconSun = document.getElementById('app-icon-sun');
+        const iconMoon = document.getElementById('app-icon-moon');
+        const iconSys = document.getElementById('app-icon-system');
+
+        function getSaved() {
+            try {
+                const v = localStorage.getItem(KEY);
+                return MODES.includes(v) ? v : 'system';
+            } catch (e) {
+                return 'system';
+            }
+        }
+
+        function apply(mode) {
+            const root = document.documentElement;
+            if (mode === 'light' || mode === 'dark') {
+                root.setAttribute('data-theme', mode);
+            } else {
+                root.removeAttribute('data-theme');
+            }
+            try { localStorage.setItem(KEY, mode); } catch (e) {}
+
+            if (labelDesktop) labelDesktop.textContent = LABELS[mode];
+            if (labelMobile) labelMobile.textContent = LABELS[mode];
+            if (iconSun) iconSun.style.display = mode === 'light' ? 'block' : 'none';
+            if (iconMoon) iconMoon.style.display = mode === 'dark' ? 'block' : 'none';
+            if (iconSys) iconSys.style.display = mode === 'system' ? 'block' : 'none';
+        }
+
+        let current = getSaved();
+        apply(current);
+
+        [btnDesktop, btnMobile].forEach((btn) => {
+            if (!btn) return;
+            btn.addEventListener('click', () => {
+                current = MODES[(MODES.indexOf(current) + 1) % MODES.length];
+                apply(current);
+            });
+        });
+    })();
+</script>
