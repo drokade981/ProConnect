@@ -410,6 +410,98 @@ class BookingDispatchService
         });
     }
 
+    /**
+     * Allow the customer to cancel a booking if no provider has accepted yet
+     * or if a provider accepted but has not started the service yet.
+     */
+    public function cancelBookingByCustomer(User $customer, string $bookingId): Booking
+    {
+        return DB::transaction(function () use ($customer, $bookingId) {
+            $booking = Booking::with(['payment', 'assignments', 'items.service'])
+                ->where('id', $bookingId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($booking->customer_id !== $customer->id) {
+                abort(403, 'You are not authorized to cancel this booking.');
+            }
+
+            if (! in_array($booking->status, ['created', 'searching', 'assigned', 'accepted'], true)) {
+                throw ValidationException::withMessages([
+                    'booking' => 'This booking cannot be cancelled because the service has already started, completed, or been cancelled.',
+                ]);
+            }
+
+            $fromStatus = $booking->status;
+            $booking->update(['status' => 'cancelled']);
+
+            BookingStatusHistory::create([
+                'booking_id' => $booking->id,
+                'from_status' => $fromStatus,
+                'to_status' => 'cancelled',
+                'changed_by' => $customer->id,
+                'note' => 'Cancelled by customer before service start',
+            ]);
+
+            BookingAssignment::where('booking_id', $booking->id)
+                ->whereIn('status', ['offered', 'accepted'])
+                ->update([
+                    'status' => 'cancelled',
+                    'responded_at' => now(),
+                ]);
+
+            if ($booking->payment) {
+                if ($booking->payment->status === 'captured') {
+                    $booking->payment->update(['status' => 'refunded']);
+                } elseif (in_array($booking->payment->status, ['pending', 'authorized'], true)) {
+                    $booking->payment->update(['status' => 'failed']);
+                }
+            }
+
+            $shortRef = strtoupper(substr($booking->id, 0, 8));
+            $redeemedPoints = abs((int) ReferralTransaction::where('booking_id', $booking->id)
+                ->where('user_id', $customer->id)
+                ->where('type', 'redeemed')
+                ->sum('points'));
+
+            if ($redeemedPoints > 0) {
+                $lockedCustomer = User::where('id', $customer->id)->lockForUpdate()->first();
+                if ($lockedCustomer) {
+                    $lockedCustomer->increment('credit_balance', $redeemedPoints);
+                    ReferralTransaction::create([
+                        'user_id' => $lockedCustomer->id,
+                        'booking_id' => $booking->id,
+                        'type' => 'earned',
+                        'points' => $redeemedPoints,
+                        'description' => "Refunded {$redeemedPoints} credits for cancelled booking #{$shortRef}",
+                    ]);
+                }
+            }
+
+            $this->sendNotification(
+                $customer->id,
+                "Booking #{$shortRef} Cancelled",
+                $booking->payment && $booking->payment->status === 'refunded'
+                    ? 'Your booking has been cancelled and your online payment has been refunded.'
+                    : 'Your booking has been cancelled.',
+                'booking_cancelled',
+                $booking->id
+            );
+
+            if ($booking->provider_id) {
+                $this->sendNotification(
+                    $booking->provider_id,
+                    "Booking #{$shortRef} Cancelled by Customer",
+                    'The customer cancelled this booking before the service started.',
+                    'booking_cancelled',
+                    $booking->id
+                );
+            }
+
+            return $booking->fresh(['payment', 'provider', 'assignments']);
+        });
+    }
+
     private function sendNotification(
         string $userId,
         string $title,

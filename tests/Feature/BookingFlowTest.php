@@ -286,4 +286,102 @@ class BookingFlowTest extends TestCase
             'address_line1' => 'Street 1',
         ])->assertStatus(403);
     }
+
+    public function test_customer_can_cancel_before_provider_accepts_or_before_service_starts_but_not_after_start(): void
+    {
+        $customer = User::where('role', 'customer')->first();
+        $customer->update(['credit_balance' => 20]);
+        $city = City::first();
+        $service = Service::active()->first();
+        $pro = $this->createApprovedProvider($service, '9877700066', 'pro6.cancel@example.com', 'Cancel Test Pro');
+
+        // 1. Customer books online using credits; no provider has accepted yet ('searching')
+        $book1 = $this->actingAs($customer)->postJson('/book', [
+            'service_id' => $service->id,
+            'quantity' => 1,
+            'scheduled_start' => now()->addHours(3)->format('Y-m-d H:i:s'),
+            'payment_method' => 'upi',
+            'city_id' => $city->id,
+            'pincode' => '560038',
+            'address_line1' => 'Flat 10, Koramangala',
+            'use_credits' => true,
+        ])->assertStatus(201);
+
+        $booking1Id = $book1->json('booking_id');
+        $customer->refresh();
+        $this->assertEquals(10, $customer->credit_balance);
+
+        // /my-bookings shows Cancel Booking button while searching
+        $this->actingAs($customer)->get('/my-bookings')
+            ->assertStatus(200)
+            ->assertSee('Cancel Booking');
+
+        // Customer cancels while searching -> cancelled, payment refunded, credits refunded
+        $this->actingAs($customer)->postJson("/bookings/{$booking1Id}/cancel")
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'status' => 'cancelled']);
+
+        $booking1 = Booking::with(['payment', 'assignments'])->findOrFail($booking1Id);
+        $this->assertEquals('cancelled', $booking1->status);
+        $this->assertEquals('refunded', $booking1->payment->status);
+        $this->assertTrue($booking1->assignments->every(fn ($a) => $a->status === 'cancelled'));
+
+        $customer->refresh();
+        $this->assertEquals(20, $customer->credit_balance);
+
+        // 2. Customer books again, provider accepts ('accepted'), but has NOT started yet -> still cancellable
+        $book2 = $this->actingAs($customer)->postJson('/book', [
+            'service_id' => $service->id,
+            'quantity' => 1,
+            'scheduled_start' => now()->addHours(4)->format('Y-m-d H:i:s'),
+            'payment_method' => 'cash',
+            'city_id' => $city->id,
+            'pincode' => '560038',
+            'address_line1' => 'Flat 11, Koramangala',
+        ])->assertStatus(201);
+
+        $booking2Id = $book2->json('booking_id');
+        $offer2 = BookingAssignment::where('booking_id', $booking2Id)
+            ->where('provider_id', $pro->user_id)
+            ->firstOrFail();
+
+        $this->actingAs($pro->user)->post("/provider/requests/{$offer2->id}/accept")->assertRedirect();
+
+        $this->actingAs($customer)->postJson("/bookings/{$booking2Id}/cancel")
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'status' => 'cancelled']);
+
+        $this->assertEquals('cancelled', Booking::findOrFail($booking2Id)->status);
+        $this->assertTrue(
+            Notification::where('user_id', $pro->user_id)
+                ->where('data->booking_id', $booking2Id)
+                ->where('data->type', 'booking_cancelled')
+                ->exists()
+        );
+
+        // 3. Customer books a third time, provider accepts AND starts ('in_progress') -> CANNOT cancel
+        $book3 = $this->actingAs($customer)->postJson('/book', [
+            'service_id' => $service->id,
+            'quantity' => 1,
+            'scheduled_start' => now()->addHours(5)->format('Y-m-d H:i:s'),
+            'payment_method' => 'cash',
+            'city_id' => $city->id,
+            'pincode' => '560038',
+            'address_line1' => 'Flat 12, Koramangala',
+        ])->assertStatus(201);
+
+        $booking3Id = $book3->json('booking_id');
+        $offer3 = BookingAssignment::where('booking_id', $booking3Id)
+            ->where('provider_id', $pro->user_id)
+            ->firstOrFail();
+
+        $this->actingAs($pro->user)->post("/provider/requests/{$offer3->id}/accept")->assertRedirect();
+        $this->actingAs($pro->user)->post("/provider/bookings/{$booking3Id}/start")->assertRedirect();
+
+        $this->actingAs($customer)->postJson("/bookings/{$booking3Id}/cancel")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['booking']);
+
+        $this->assertEquals('in_progress', Booking::findOrFail($booking3Id)->status);
+    }
 }

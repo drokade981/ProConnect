@@ -17,6 +17,15 @@
                     {{ session('success') }}
                 </div>
             @endif
+            @if ($errors->any())
+                <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <ul class="list-disc pl-5">
+                        @foreach ($errors->all() as $err)
+                            <li>{{ $err }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             <div class="space-y-4">
                 @forelse ($bookings as $booking)
@@ -25,12 +34,19 @@
                         $serviceName = $booking->items->first()?->service?->name ?? 'Hunar Service';
                         $isCod = $booking->payment?->method === 'cash';
                         $isPaid = $booking->payment?->status === 'captured';
+                        $canCancel = in_array($booking->status, ['created', 'searching', 'assigned', 'accepted'], true);
+                        $statusBadgeClass = match ($booking->status) {
+                            'completed' => 'bg-emerald-100 text-emerald-700',
+                            'searching' => 'bg-amber-100 text-amber-800',
+                            'cancelled', 'failed' => 'bg-rose-100 text-rose-700',
+                            default => 'bg-indigo-100 text-indigo-700',
+                        };
                     @endphp
                     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span class="font-mono text-xs font-bold text-gray-500">#{{ $shortRef }}</span>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $booking->status === 'completed' ? 'bg-emerald-100 text-emerald-700' : ($booking->status === 'searching' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700') }}">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $statusBadgeClass }}">
                                     {{ str_replace('_', ' ', $booking->status) }}
                                 </span>
                                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
@@ -66,6 +82,22 @@
                                     Completion OTP: <strong>{{ $booking->completion_otp }}</strong>
                                 </div>
                             @endif
+                            <div class="flex flex-wrap items-center md:justify-end gap-2 pt-1">
+                                <a href="{{ route('bookings.show', $booking->id) }}"
+                                   class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                                    View Details
+                                </a>
+                                @if ($canCancel)
+                                    <form method="POST" action="{{ route('bookings.cancel', $booking->id) }}"
+                                          onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                        @csrf
+                                        <button type="submit"
+                                                class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+                                            Cancel Booking
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 @empty

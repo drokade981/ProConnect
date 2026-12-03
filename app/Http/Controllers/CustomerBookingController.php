@@ -186,4 +186,21 @@ class CustomerBookingController extends Controller
 
         return view('bookings.show', compact('booking', 'isCustomer', 'isAssignedProvider', 'providerOffer'));
     }
+
+    public function cancel(Request $request, string $booking, BookingDispatchService $dispatchService): JsonResponse|RedirectResponse
+    {
+        $cancelled = $dispatchService->cancelBookingByCustomer(Auth::user(), $booking);
+        $shortRef = strtoupper(substr($cancelled->id, 0, 8));
+        $message = "Booking #{$shortRef} has been cancelled.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'status' => $cancelled->status,
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
 }
