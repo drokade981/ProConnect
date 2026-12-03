@@ -43,9 +43,58 @@
                 </div>
             </div>
 
-            <!-- Settings / Profile & Logout (Desktop) -->
+            <!-- Settings Dropdown / Notifications / Profile & Logout (Desktop) -->
             <div class="hidden sm:flex sm:items-center sm:ms-6 space-x-4">
                 @auth
+                    @php
+                        $navNotifications = \App\Models\Notification::where('user_id', Auth::id())
+                            ->latest()
+                            ->take(6)
+                            ->get();
+                        $unreadCount = \App\Models\Notification::where('user_id', Auth::id())
+                            ->whereNull('read_at')
+                            ->count();
+                    @endphp
+                    <div class="relative" x-data="{ notifOpen: false }">
+                        <button type="button" @click="notifOpen = ! notifOpen" class="relative p-2 rounded-full text-gray-500 hover:text-indigo-600 hover:bg-gray-100 transition" aria-label="Notifications">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            @if ($unreadCount > 0)
+                                <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                                    {{ $unreadCount }}
+                                </span>
+                            @endif
+                        </button>
+
+                        <div x-show="notifOpen" @click.away="notifOpen = false" x-cloak class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-gray-200 z-50 overflow-hidden">
+                            <div class="px-4 py-2.5 border-b border-gray-100 flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-gray-600">Notifications</span>
+                                @if ($unreadCount > 0)
+                                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                                        @csrf
+                                        <button type="submit" class="text-[11px] font-semibold text-indigo-600 hover:underline">Mark all read</button>
+                                    </form>
+                                @endif
+                            </div>
+                            <div class="max-h-72 overflow-y-auto divide-y divide-gray-100">
+                                @forelse ($navNotifications as $note)
+                                    <a href="{{ route('notifications.open', $note->id) }}" class="block px-4 py-3 hover:bg-indigo-50/60 transition {{ $note->read_at ? 'opacity-70' : 'bg-indigo-50/30' }}">
+                                        <div class="text-xs font-bold text-gray-900 flex items-center justify-between gap-2">
+                                            <span>{{ $note->title }}</span>
+                                            @if (! $note->read_at)
+                                                <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0"></span>
+                                            @endif
+                                        </div>
+                                        <p class="text-[11px] text-gray-600 mt-0.5">{{ $note->body }}</p>
+                                    </a>
+                                @empty
+                                    <div class="px-4 py-6 text-center text-xs text-gray-500">No notifications yet.</div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+
                     <a href="{{ route('profile.edit') }}" class="text-sm font-medium text-gray-700 hover:text-indigo-600">
                         {{ Auth::user()->name }}
                     </a>

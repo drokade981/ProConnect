@@ -23,10 +23,10 @@
                     <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">Recent Updates</h3>
                     <div class="space-y-2">
                         @foreach ($notifications->take(4) as $note)
-                            <div class="p-3 rounded-lg bg-indigo-50/70 border border-indigo-100 text-sm">
+                            <a href="{{ route('notifications.open', $note->id) }}" class="block p-3 rounded-lg bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-100 text-sm transition">
                                 <div class="font-bold text-indigo-950">{{ $note->title }}</div>
                                 <div class="text-xs text-gray-600">{{ $note->body }}</div>
-                            </div>
+                            </a>
                         @endforeach
                     </div>
                 </div>

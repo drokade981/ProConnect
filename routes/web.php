@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\HunarRegisterController;
 use App\Http\Controllers\CustomerBookingController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProviderJobController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/book', [CustomerBookingController::class, 'index'])->name('bookings.create');
     Route::post('/book', [CustomerBookingController::class, 'store'])->name('bookings.store');
     Route::get('/my-bookings', [CustomerBookingController::class, 'myBookings'])->name('bookings.my');
+    Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show'])->name('bookings.show');
+
+    Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     Route::get('/provider/requests', [ProviderJobController::class, 'index'])->name('provider.requests');
     Route::post('/provider/requests/{assignment}/accept', [ProviderJobController::class, 'accept'])->name('provider.requests.accept');

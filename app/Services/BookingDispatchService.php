@@ -102,6 +102,15 @@ class BookingDispatchService
                 'meta' => ['payment_method' => $paymentMethod],
             ]);
 
+            $shortRef = strtoupper(substr($booking->id, 0, 8));
+            $this->sendNotification(
+                $customer->id,
+                "Booking #{$shortRef} Booked",
+                "Your booking for {$service->name} (₹" . number_format((float) $booking->total, 2) . ') has been placed. Notifying nearby professionals.',
+                'booking_created',
+                $booking->id
+            );
+
             $this->notifyEligibleProviders($booking, $service, $address);
 
             return $booking->load(['items.service', 'payment', 'address.city', 'assignments']);
@@ -224,17 +233,20 @@ class BookingDispatchService
             ]);
 
             $shortRef = strtoupper(substr($booking->id, 0, 8));
-            Notification::create([
-                'user_id' => $booking->customer_id,
-                'channel' => 'push',
-                'title' => "Booking #{$shortRef} Accepted!",
-                'body' => "{$provider->display_name} has accepted your request and will arrive at the scheduled slot.",
-                'data' => [
-                    'type' => 'booking_accepted',
-                    'booking_id' => $booking->id,
-                ],
-                'sent_at' => now(),
-            ]);
+            $this->sendNotification(
+                $booking->customer_id,
+                "Booking #{$shortRef} Accepted!",
+                "{$provider->display_name} has accepted your request and will arrive at the scheduled slot.",
+                'booking_accepted',
+                $booking->id
+            );
+            $this->sendNotification(
+                $provider->user_id,
+                "Request #{$shortRef} Accepted",
+                'You accepted this booking. Tap to view customer address and start the job.',
+                'booking_accepted',
+                $booking->id
+            );
 
             return $booking->fresh(['provider', 'payment', 'assignments']);
         });
@@ -277,6 +289,22 @@ class BookingDispatchService
             'changed_by' => $provider->user_id,
             'changed_at' => now(),
         ]);
+
+        $shortRef = strtoupper(substr($booking->id, 0, 8));
+        $this->sendNotification(
+            $booking->customer_id,
+            "Service #{$shortRef} Started",
+            "{$provider->display_name} has started your service. Keep your 4-digit OTP ({$booking->completion_otp}) ready for completion.",
+            'booking_started',
+            $booking->id
+        );
+        $this->sendNotification(
+            $provider->user_id,
+            "Service #{$shortRef} Started",
+            'Job is now in progress. Enter the customer OTP when finished.',
+            'booking_started',
+            $booking->id
+        );
 
         return $booking;
     }
@@ -335,19 +363,46 @@ class BookingDispatchService
             ]);
 
             $shortRef = strtoupper(substr($booking->id, 0, 8));
-            Notification::create([
-                'user_id' => $booking->customer_id,
-                'channel' => 'push',
-                'title' => "Service #{$shortRef} Completed",
-                'body' => 'Your Hunar service is complete. Thank you for booking with us!',
-                'data' => [
-                    'type' => 'booking_completed',
-                    'booking_id' => $booking->id,
-                ],
-                'sent_at' => now(),
-            ]);
+            $this->sendNotification(
+                $booking->customer_id,
+                "Service #{$shortRef} Completed",
+                'Your Hunar service is complete. Thank you for booking with us!',
+                'booking_completed',
+                $booking->id
+            );
+            $providerPayMsg = ($booking->payment && $booking->payment->method === 'cash')
+                ? 'Service completed and COD ₹' . number_format((float) $booking->total, 2) . ' collected.'
+                : 'Service completed. Online payment ₹' . number_format((float) $booking->total, 2) . ' settled.';
+            $this->sendNotification(
+                $provider->user_id,
+                "Service #{$shortRef} Completed",
+                $providerPayMsg,
+                'booking_completed',
+                $booking->id
+            );
 
             return $booking->fresh(['payment', 'provider']);
         });
+    }
+
+    private function sendNotification(
+        string $userId,
+        string $title,
+        string $body,
+        string $type,
+        string $bookingId,
+        array $extra = []
+    ): Notification {
+        return Notification::create([
+            'user_id' => $userId,
+            'channel' => 'push',
+            'title' => $title,
+            'body' => $body,
+            'data' => array_merge([
+                'type' => $type,
+                'booking_id' => $bookingId,
+            ], $extra),
+            'sent_at' => now(),
+        ]);
     }
 }

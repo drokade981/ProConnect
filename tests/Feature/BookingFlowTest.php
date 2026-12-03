@@ -181,4 +181,82 @@ class BookingFlowTest extends TestCase
         $this->assertEquals('completed', $booking->status);
         $this->assertEquals('captured', $booking->payment->status);
     }
+
+    public function test_both_customer_and_provider_receive_lifecycle_notifications_and_redirect_to_booking_detail(): void
+    {
+        $customer = User::where('role', 'customer')->first();
+        $otherCustomer = User::where('role', 'customer')->where('id', '!=', $customer->id)->first();
+        $city = City::first();
+        $service = Service::active()->first();
+
+        $pro = $this->createApprovedProvider($service, '9877700044', 'pro4.notif@example.com', 'Notif Pro');
+
+        // 1. Booked
+        $bookRes = $this->actingAs($customer)->postJson('/book', [
+            'service_id' => $service->id,
+            'quantity' => 1,
+            'scheduled_start' => now()->addHours(2)->format('Y-m-d H:i:s'),
+            'payment_method' => 'upi',
+            'city_id' => $city->id,
+            'pincode' => '560038',
+            'address_line1' => 'Flat 303, Indiranagar',
+        ])->assertStatus(201);
+
+        $booking = Booking::findOrFail($bookRes->json('booking_id'));
+        $assign = BookingAssignment::where('booking_id', $booking->id)
+            ->where('provider_id', $pro->user_id)
+            ->firstOrFail();
+
+        // 2. Accepted, 3. Started, 4. Completed
+        $this->actingAs($pro->user)->post("/provider/requests/{$assign->id}/accept")->assertRedirect();
+        $this->actingAs($pro->user)->post("/provider/bookings/{$booking->id}/start")->assertRedirect();
+        $this->actingAs($pro->user)->post("/provider/bookings/{$booking->id}/complete", [
+            'completion_otp' => $booking->completion_otp,
+        ])->assertRedirect();
+
+        // Verify all 4 lifecycle notifications exist for Customer
+        foreach (['booking_created', 'booking_accepted', 'booking_started', 'booking_completed'] as $type) {
+            $this->assertTrue(
+                Notification::where('user_id', $customer->id)
+                    ->where('data->booking_id', $booking->id)
+                    ->where('data->type', $type)
+                    ->exists(),
+                "Customer missing notification type: {$type}"
+            );
+        }
+
+        // Verify all 4 lifecycle notifications exist for Provider
+        foreach (['booking_offer', 'booking_accepted', 'booking_started', 'booking_completed'] as $type) {
+            $this->assertTrue(
+                Notification::where('user_id', $pro->user_id)
+                    ->where('data->booking_id', $booking->id)
+                    ->where('data->type', $type)
+                    ->exists(),
+                "Provider missing notification type: {$type}"
+            );
+        }
+
+        // Clicking customer notification marks read_at and redirects to /bookings/{id}
+        $custNote = Notification::where('user_id', $customer->id)
+            ->where('data->booking_id', $booking->id)
+            ->firstOrFail();
+        $this->actingAs($customer)->get("/notifications/{$custNote->id}/open")
+            ->assertRedirect(route('bookings.show', $booking->id));
+        $this->assertNotNull($custNote->fresh()->read_at);
+
+        // Clicking provider notification marks read_at and redirects to /bookings/{id}
+        $proNote = Notification::where('user_id', $pro->user_id)
+            ->where('data->booking_id', $booking->id)
+            ->firstOrFail();
+        $this->actingAs($pro->user)->get("/notifications/{$proNote->id}/open")
+            ->assertRedirect(route('bookings.show', $booking->id));
+        $this->assertNotNull($proNote->fresh()->read_at);
+
+        // Booking detail page loads for customer and provider, forbidden for unrelated customer
+        $this->actingAs($customer)->get("/bookings/{$booking->id}")->assertStatus(200);
+        $this->actingAs($pro->user)->get("/bookings/{$booking->id}")->assertStatus(200);
+        if ($otherCustomer) {
+            $this->actingAs($otherCustomer)->get("/bookings/{$booking->id}")->assertStatus(403);
+        }
+    }
 }

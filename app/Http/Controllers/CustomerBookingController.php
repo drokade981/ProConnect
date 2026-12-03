@@ -140,4 +140,32 @@ class CustomerBookingController extends Controller
 
         return view('bookings.index', compact('bookings', 'notifications'));
     }
+
+    public function show(string $id): View
+    {
+        $booking = Booking::with([
+            'items.service',
+            'customer',
+            'provider.user',
+            'payment',
+            'address.city',
+            'statusHistory.changedByUser',
+            'assignments',
+        ])->findOrFail($id);
+
+        $user = Auth::user();
+        $isCustomer = $booking->customer_id === $user->id;
+        $isAssignedProvider = $booking->provider_id === $user->id;
+        $hasAssignment = $booking->assignments->contains('provider_id', $user->id);
+        $isStaff = in_array($user->role, ['admin', 'support'], true);
+
+        abort_unless($isCustomer || $isAssignedProvider || $hasAssignment || $isStaff, 403);
+
+        $providerOffer = $booking->assignments
+            ->where('provider_id', $user->id)
+            ->where('status', 'offered')
+            ->first();
+
+        return view('bookings.show', compact('booking', 'isCustomer', 'isAssignedProvider', 'providerOffer'));
+    }
 }

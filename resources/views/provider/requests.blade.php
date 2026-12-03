@@ -34,10 +34,10 @@
                 </h3>
                 <div class="space-y-2 max-h-56 overflow-y-auto">
                     @forelse ($notifications as $note)
-                        <div class="p-3 rounded-lg border {{ ($note->data['type'] ?? '') === 'booking_offer_cancelled' ? 'bg-gray-50 border-gray-200 text-gray-600' : 'bg-amber-50/70 border-amber-200 text-gray-900' }} text-sm">
+                        <a href="{{ route('notifications.open', $note->id) }}" class="block p-3 rounded-lg border {{ ($note->data['type'] ?? '') === 'booking_offer_cancelled' ? 'bg-gray-50 hover:bg-gray-100 border-gray-200 text-gray-600' : 'bg-amber-50/70 hover:bg-amber-100/70 border-amber-200 text-gray-900' }} text-sm transition">
                             <div class="font-bold">{{ $note->title }}</div>
                             <div class="text-xs">{{ $note->body }}</div>
-                        </div>
+                        </a>
                     @empty
                         <p class="text-xs text-gray-500 italic">No notifications yet.</p>
                     @endforelse
