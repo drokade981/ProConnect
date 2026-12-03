@@ -16,6 +16,22 @@
                         {{ __('Dashboard') }}
                     </a>
 
+                    <a href="{{ route('bookings.create') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('bookings.create') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
+                        Book Service
+                    </a>
+
+                    <a href="{{ route('bookings.my') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('bookings.my') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
+                        My Bookings
+                    </a>
+
+                    @auth
+                        @if (Auth::user()->role === 'provider')
+                            <a href="{{ route('provider.requests') }}" class="inline-flex items-center px-1 pt-1 border-b-2 {{ request()->routeIs('provider.*') ? 'border-indigo-400 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }} text-sm font-medium leading-5">
+                                Job Requests
+                            </a>
+                        @endif
+                    @endauth
+
                     @auth
                         @if (in_array(Auth::user()->role ?? '', ['admin', 'support']))
                             <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 text-white shadow-md shadow-fuchsia-600/30 hover:opacity-90 transition">

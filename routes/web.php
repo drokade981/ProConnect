@@ -10,8 +10,10 @@ use App\Http\Controllers\Admin\AdminSettingController;
 use App\Http\Controllers\Admin\AdminTicketController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Auth\HunarRegisterController;
+use App\Http\Controllers\CustomerBookingController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProviderJobController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index']);
@@ -36,6 +38,19 @@ Route::post('/otp/verify', [HunarRegisterController::class, 'verifyOtp'])
 
 Route::get('/api/cities', [HunarRegisterController::class, 'cities'])->name('api.cities');
 Route::get('/api/categories', [HunarRegisterController::class, 'categories'])->name('api.categories');
+Route::get('/api/bookings/quote', [CustomerBookingController::class, 'quote'])->name('api.bookings.quote');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/book', [CustomerBookingController::class, 'index'])->name('bookings.create');
+    Route::post('/book', [CustomerBookingController::class, 'store'])->name('bookings.store');
+    Route::get('/my-bookings', [CustomerBookingController::class, 'myBookings'])->name('bookings.my');
+
+    Route::get('/provider/requests', [ProviderJobController::class, 'index'])->name('provider.requests');
+    Route::post('/provider/requests/{assignment}/accept', [ProviderJobController::class, 'accept'])->name('provider.requests.accept');
+    Route::post('/provider/requests/{assignment}/reject', [ProviderJobController::class, 'reject'])->name('provider.requests.reject');
+    Route::post('/provider/bookings/{booking}/start', [ProviderJobController::class, 'start'])->name('provider.bookings.start');
+    Route::post('/provider/bookings/{booking}/complete', [ProviderJobController::class, 'complete'])->name('provider.bookings.complete');
+});
 
 Route::get('/dashboard', function () {
     return view('dashboard');

@@ -586,7 +586,7 @@ x`        <div class="logo-wordmark">
           <div style="font-size:0.78rem;color:var(--text-muted);">Total Estimate</div>
           <strong id="cart-modal-total" style="font-size:1.25rem;font-family:var(--font-heading);">₹0</strong>
         </div>
-        <a href="{{ Route::has('login') ? route('login') : '#top' }}" class="btn btn-primary">Proceed to Book &rarr;</a>
+        <a href="{{ route('bookings.create') }}" class="btn btn-primary">Proceed to Book &rarr;</a>
       </div>
     </div>
   </div>

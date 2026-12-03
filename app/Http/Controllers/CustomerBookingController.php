@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\Category;
+use App\Models\City;
+use App\Models\Notification;
+use App\Models\Service;
+use App\Services\BookingDispatchService;
+use App\Services\BookingPricingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
+
+class CustomerBookingController extends Controller
+{
+    public function index(Request $request, BookingPricingService $pricingService): View
+    {
+        $search = trim((string) $request->query('q', ''));
+        $categoryId = $request->query('category_id');
+        $selectedCityId = $request->query('city_id');
+        $selectedServiceId = $request->query('service_id');
+
+        $servicesQuery = Service::with(['category', 'cityPrices'])
+            ->active()
+            ->whereHas('category', fn ($q) => $q->active());
+
+        if ($search !== '') {
+            $servicesQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($categoryId) {
+            $servicesQuery->where('category_id', (int) $categoryId);
+        }
+
+        $services = $servicesQuery->orderByDesc('is_most_booked')->orderBy('name')->get();
+        $categories = Category::active()->orderBy('sort_order')->get();
+        $cities = City::active()->orderBy('name')->get();
+
+        $user = Auth::user();
+        $addresses = $user ? $user->addresses()->with('city')->get() : collect();
+
+        $selectedService = $selectedServiceId
+            ? $services->firstWhere('id', (int) $selectedServiceId) ?? Service::active()->find((int) $selectedServiceId)
+            : $services->first();
+
+        $cityIdForQuote = $selectedCityId
+            ? (int) $selectedCityId
+            : ($addresses->first()?->city_id ?? $cities->first()?->id);
+
+        $initialQuote = $selectedService
+            ? $pricingService->calculateQuote($selectedService->id, $cityIdForQuote, 1)
+            : null;
+
+        return view('bookings.create', compact(
+            'services',
+            'categories',
+            'cities',
+            'addresses',
+            'selectedService',
+            'cityIdForQuote',
+            'initialQuote',
+            'search',
+            'categoryId'
+        ));
+    }
+
+    public function quote(Request $request, BookingPricingService $pricingService): JsonResponse
+    {
+        $validated = $request->validate([
+            'service_id' => ['required', 'exists:services,id'],
+            'city_id' => ['nullable', 'exists:cities,id'],
+            'quantity' => ['nullable', 'numeric', 'min:1', 'max:20'],
+        ]);
+
+        $quote = $pricingService->calculateQuote(
+            (int) $validated['service_id'],
+            isset($validated['city_id']) ? (int) $validated['city_id'] : null,
+            (float) ($validated['quantity'] ?? 1)
+        );
+
+        return response()->json([
+            'success' => true,
+            'quote' => $quote,
+        ]);
+    }
+
+    public function store(Request $request, BookingDispatchService $dispatchService): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'service_id' => ['required', 'exists:services,id'],
+            'quantity' => ['nullable', 'numeric', 'min:1', 'max:20'],
+            'scheduled_start' => ['required', 'date', 'after_or_equal:now'],
+            'payment_method' => ['required', 'in:upi,card,netbanking,wallet,cash'],
+            'address_id' => ['nullable', 'exists:addresses,id'],
+            'city_id' => ['required_without:address_id', 'nullable', 'exists:cities,id'],
+            'pincode' => ['required_without:address_id', 'nullable', 'digits:6'],
+            'address_line1' => ['required_without:address_id', 'nullable', 'string', 'max:255'],
+            'address_line2' => ['nullable', 'string', 'max:255'],
+            'landmark' => ['nullable', 'string', 'max:255'],
+            'customer_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $booking = $dispatchService->createAndDispatchBooking(Auth::user(), $validated);
+        $shortRef = strtoupper(substr($booking->id, 0, 8));
+        $notifiedCount = $booking->assignments->count();
+
+        $msg = "Booking #{$shortRef} placed! Notified {$notifiedCount} verified professional(s).";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'booking_id' => $booking->id,
+                'redirect' => route('bookings.my'),
+            ], 201);
+        }
+
+        return redirect()->route('bookings.my')->with('success', $msg);
+    }
+
+    public function myBookings(): View
+    {
+        $bookings = Booking::with(['items.service', 'provider.user', 'payment', 'address.city'])
+            ->where('customer_id', Auth::id())
+            ->latest()
+            ->get();
+
+        $notifications = Notification::where('user_id', Auth::id())
+            ->latest()
+            ->take(10)
+            ->get();
+
+        return view('bookings.index', compact('bookings', 'notifications'));
+    }
+}
