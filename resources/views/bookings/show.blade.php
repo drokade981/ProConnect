@@ -16,11 +16,7 @@
 
     <div class="py-8">
         <div class="max-w-5xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            @if (session('success'))
-                <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
-                    {{ session('success') }}
-                </div>
-            @endif
+            <x-flash-toast />
             @if ($errors->any())
                 <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
                     <ul class="list-disc pl-5">
@@ -32,24 +28,47 @@
             @endif
 
             @php
+                $shortRef = strtoupper(substr($booking->id, 0, 8));
                 $serviceName = $booking->items->first()?->service?->name ?? 'Hunar Service';
                 $isCod = $booking->payment?->method === 'cash';
                 $isPaid = $booking->payment?->status === 'captured';
+                $isRefunded = $booking->payment?->status === 'refunded';
+                $refundAmount = (float) ($booking->payment?->amount ?? $booking->total);
+                $cancelledAt = ($booking->statusHistory->where('to_status', 'cancelled')->last()?->created_at ?? $booking->updated_at);
             @endphp
 
             <!-- Top Summary Card -->
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div class="space-y-2">
-                    <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h3 class="text-2xl font-bold text-gray-900">{{ $serviceName }}</h3>
                         <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $booking->status === 'completed' ? 'bg-emerald-100 text-emerald-700' : ($booking->status === 'searching' ? 'bg-amber-100 text-amber-800' : (in_array($booking->status, ['cancelled', 'failed'], true) ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700')) }}">
                             {{ str_replace('_', ' ', $booking->status) }}
                         </span>
-                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
-                            {{ $isCod ? ($isPaid ? 'COD Paid' : 'COD Pending') : 'Paid Online' }}
+                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $isRefunded ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($booking->status === 'cancelled' && $isCod ? 'bg-gray-100 text-gray-600 border border-gray-200' : ($isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200')) }}">
+                            {{ $isRefunded ? 'Refund Initiated' : ($booking->status === 'cancelled' && $isCod ? 'COD Cancelled' : ($isCod ? ($isPaid ? 'COD Paid' : 'COD Pending') : 'Paid Online')) }}
                         </span>
                     </div>
 
-                    <h3 class="text-2xl font-bold text-gray-900">{{ $serviceName }}</h3>
+                    <div class="flex items-center gap-1.5 text-xs text-gray-400 font-mono">
+                        <span>#{{ $shortRef }}</span>
+                        <button type="button"
+                                class="js-copy-booking-id inline-flex items-center gap-1 text-gray-400 hover:text-gray-600 transition"
+                                data-copy-text="#{{ $shortRef }}"
+                                title="Copy booking ID">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span class="js-copy-label font-sans text-[11px]"></span>
+                        </button>
+                    </div>
+
+                    @if ($isRefunded)
+                        <p class="text-sm text-emerald-700 font-medium">
+                            Refund of ₹{{ number_format($refundAmount, 2) }} initiated &middot; 3–5 working days
+                        </p>
+                    @endif
+
                     <p class="text-sm text-gray-600">
                         Scheduled: <strong>{{ $booking->scheduled_start?->format('d M Y, h:i A') }}</strong>
                     </p>
@@ -104,7 +123,14 @@
 
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-3 text-sm">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500">Assigned Professional</h4>
-                    @if ($booking->provider)
+                    @if ($booking->status === 'cancelled')
+                        <div class="text-rose-700 font-semibold">
+                            Cancelled by you
+                            @if ($cancelledAt)
+                                <span class="text-gray-500 font-normal">&middot; {{ $cancelledAt->format('d M Y, h:i A') }}</span>
+                            @endif
+                        </div>
+                    @elseif ($booking->provider)
                         <div class="font-bold text-indigo-700 text-base">{{ $booking->provider->display_name }}</div>
                         <div class="text-gray-600 font-mono">{{ $booking->provider->user?->phone }}</div>
                     @else
@@ -174,4 +200,21 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.querySelectorAll('.js-copy-booking-id').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const text = btn.getAttribute('data-copy-text');
+                if (!text) return;
+                try {
+                    await navigator.clipboard.writeText(text);
+                    const label = btn.querySelector('.js-copy-label');
+                    if (label) {
+                        label.textContent = 'Copied';
+                        setTimeout(() => { label.textContent = ''; }, 1500);
+                    }
+                } catch (e) {}
+            });
+        });
+    </script>
 </x-app-layout>

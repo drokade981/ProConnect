@@ -329,6 +329,21 @@ class BookingFlowTest extends TestCase
         $customer->refresh();
         $this->assertEquals(20, $customer->credit_balance);
 
+        // /my-bookings and /bookings/{id} show "Cancelled by you" + refund info instead of "Searching..." or "Paid Online"
+        $this->actingAs($customer)->get('/my-bookings')
+            ->assertStatus(200)
+            ->assertSee('Cancelled by you')
+            ->assertSee('Refund Initiated')
+            ->assertSee('3–5 working days');
+
+        $this->actingAs($customer)->get("/bookings/{$booking1Id}")
+            ->assertStatus(200)
+            ->assertSee('Cancelled by you')
+            ->assertSee('Refund Initiated')
+            ->assertSee('3–5 working days')
+            ->assertDontSee('Waiting for a verified professional to accept...')
+            ->assertDontSee('Paid Online');
+
         // 2. Customer books again, provider accepts ('accepted'), but has NOT started yet -> still cancellable
         $book2 = $this->actingAs($customer)->postJson('/book', [
             'service_id' => $service->id,

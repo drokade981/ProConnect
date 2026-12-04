@@ -151,7 +151,7 @@ class CustomerBookingController extends Controller
             return redirect()->route('provider.requests');
         }
 
-        $bookings = Booking::with(['items.service', 'provider.user', 'payment', 'address.city'])
+        $bookings = Booking::with(['items.service', 'provider.user', 'payment', 'address.city', 'statusHistory'])
             ->where('customer_id', Auth::id())
             ->latest()
             ->get();
