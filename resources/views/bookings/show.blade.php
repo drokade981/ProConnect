@@ -38,58 +38,89 @@
             @endphp
 
             <!-- Top Summary Card -->
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div class="space-y-2">
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <h3 class="text-2xl font-bold text-gray-900">{{ $serviceName }}</h3>
-                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $booking->status === 'completed' ? 'bg-emerald-100 text-emerald-700' : ($booking->status === 'searching' ? 'bg-amber-100 text-amber-800' : (in_array($booking->status, ['cancelled', 'failed'], true) ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700')) }}">
-                            {{ str_replace('_', ' ', $booking->status) }}
-                        </span>
-                        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $isRefunded ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($booking->status === 'cancelled' && $isCod ? 'bg-gray-100 text-gray-600 border border-gray-200' : ($isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200')) }}">
-                            {{ $isRefunded ? 'Refund Initiated' : ($booking->status === 'cancelled' && $isCod ? 'COD Cancelled' : ($isCod ? ($isPaid ? 'COD Paid' : 'COD Pending') : 'Paid Online')) }}
-                        </span>
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 booking-status-card status-{{ $booking->status }} p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-2.5">
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 class="text-2xl font-bold text-gray-900">{{ $serviceName }}</h3>
+                            <span class="booking-status-chip px-3 py-1 text-xs">
+                                <span class="booking-status-dot"></span>
+                                {{ str_replace('_', ' ', $booking->status) }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 text-xs text-gray-400 font-mono mt-0.5">
+                            <span>#{{ $shortRef }}</span>
+                            <button type="button"
+                                    class="js-copy-booking-id inline-flex items-center gap-1 text-gray-400 hover:text-gray-600 transition"
+                                    data-copy-text="#{{ $shortRef }}"
+                                    title="Copy booking ID">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                                <span class="js-copy-label font-sans text-[11px]"></span>
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="flex items-center gap-1.5 text-xs text-gray-400 font-mono">
-                        <span>#{{ $shortRef }}</span>
-                        <button type="button"
-                                class="js-copy-booking-id inline-flex items-center gap-1 text-gray-400 hover:text-gray-600 transition"
-                                data-copy-text="#{{ $shortRef }}"
-                                title="Copy booking ID">
-                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    <div class="space-y-1.5 text-sm text-gray-600">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                             </svg>
-                            <span class="js-copy-label font-sans text-[11px]"></span>
-                        </button>
+                            <span class="font-medium text-gray-800">{{ $booking->scheduled_start?->format('D, j M · g:i A') }}</span>
+                        </div>
+                        <div class="flex items-start gap-2">
+                            <svg class="w-4 h-4 text-gray-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>{{ $booking->address?->line1 }} {{ $booking->address?->line2 }}, {{ $booking->address?->city?->name }} ({{ $booking->address?->pincode }})</span>
+                        </div>
                     </div>
-
-                    @if ($isRefunded)
-                        <p class="text-sm text-emerald-700 font-medium">
-                            Refund of ₹{{ number_format($refundAmount, 2) }} initiated &middot; 3–5 working days
-                        </p>
-                    @endif
-
-                    <p class="text-sm text-gray-600">
-                        Scheduled: <strong>{{ $booking->scheduled_start?->format('d M Y, h:i A') }}</strong>
-                    </p>
-                    <p class="text-sm text-gray-600">
-                        Address: {{ $booking->address?->line1 }} {{ $booking->address?->line2 }}, {{ $booking->address?->city?->name }} ({{ $booking->address?->pincode }})
-                    </p>
                 </div>
 
-                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 min-w-[230px] space-y-1.5 text-sm">
-                    <div class="flex justify-between text-gray-600">
-                        <span>Subtotal</span>
-                        <span class="font-mono font-semibold">₹{{ number_format((float) $booking->subtotal, 2) }}</span>
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 min-w-[240px] space-y-2 text-sm">
+                    <div class="flex items-baseline justify-between gap-4">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-900">Total</span>
+                        <span class="text-2xl font-bold text-indigo-950 tabular-nums">₹{{ number_format((float) $booking->total, 2) }}</span>
                     </div>
-                    <div class="flex justify-between text-gray-600">
-                        <span>GST (18%)</span>
-                        <span class="font-mono font-semibold">₹{{ number_format((float) $booking->tax, 2) }}</span>
-                    </div>
-                    <div class="border-t border-indigo-200 pt-1.5 flex justify-between font-extrabold text-indigo-950 text-base">
-                        <span>Total</span>
-                        <span class="font-mono">₹{{ number_format((float) $booking->total, 2) }}</span>
-                    </div>
+                    @if ($isRefunded)
+                        <div class="text-xs font-medium text-emerald-700 text-right">
+                            Refund of ₹{{ number_format($refundAmount, 2) }} initiated &middot; 3–5 working days
+                        </div>
+                    @elseif ($booking->status === 'cancelled' && $isCod)
+                        <div class="text-xs text-gray-500 text-right">COD cancelled</div>
+                    @else
+                        <div class="text-xs font-medium {{ $isPaid ? 'text-emerald-700' : 'text-amber-700' }} text-right">
+                            {{ $isCod ? ($isPaid ? 'COD paid' : 'COD pending') : 'Paid online' }}
+                        </div>
+                    @endif
+
+                    <details class="border-t border-indigo-200/80 pt-2">
+                        <summary class="cursor-pointer select-none flex items-center justify-between text-xs text-indigo-800 font-medium list-none">
+                            <span>Subtotal &amp; GST breakdown</span>
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </summary>
+                        <div class="mt-2 space-y-1 text-xs text-gray-600 tabular-nums">
+                            <div class="flex justify-between">
+                                <span>Subtotal</span>
+                                <span class="font-semibold">₹{{ number_format((float) $booking->subtotal, 2) }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>GST (18%)</span>
+                                <span class="font-semibold">₹{{ number_format((float) $booking->tax, 2) }}</span>
+                            </div>
+                            @if ((float) $booking->discount > 0)
+                                <div class="flex justify-between text-emerald-700">
+                                    <span>Referral Credits</span>
+                                    <span class="font-semibold">-₹{{ number_format((float) $booking->discount, 2) }}</span>
+                                </div>
+                            @endif
+                        </div>
+                    </details>
                 </div>
             </div>
 

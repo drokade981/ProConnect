@@ -34,86 +34,137 @@
                         $refundAmount = (float) ($booking->payment?->amount ?? $booking->total);
                         $cancelledAt = ($booking->statusHistory->where('to_status', 'cancelled')->last()?->created_at ?? $booking->updated_at);
                         $canCancel = in_array($booking->status, ['created', 'searching', 'assigned', 'accepted'], true);
-                        $statusBadgeClass = match ($booking->status) {
-                            'completed' => 'bg-emerald-100 text-emerald-700',
-                            'searching' => 'bg-amber-100 text-amber-800',
-                            'cancelled', 'failed' => 'bg-rose-100 text-rose-700',
-                            default => 'bg-indigo-100 text-indigo-700',
-                        };
-                        $paymentBadgeClass = $isRefunded
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : ($booking->status === 'cancelled' && $isCod
-                                ? 'bg-gray-100 text-gray-600 border border-gray-200'
-                                : ($isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'));
-                        $paymentBadgeLabel = $isRefunded
-                            ? 'Refund Initiated'
-                            : ($booking->status === 'cancelled' && $isCod
-                                ? 'COD Cancelled'
-                                : ($isCod ? ($isPaid ? 'COD Paid' : 'COD Pending') : 'Paid Online'));
+
+                        $shortAddress = collect([
+                            \Illuminate\Support\Str::limit($booking->address?->line1, 28),
+                            $booking->address?->city?->name,
+                        ])->filter()->implode(', ');
+
+                        $providerName = $booking->provider?->display_name;
+                        $providerInitials = $providerName
+                            ? collect(explode(' ', trim($providerName)))->filter()->take(2)->map(fn ($p) => strtoupper(substr($p, 0, 1)))->implode('')
+                            : '';
+                        $providerRating = number_format((float) ($booking->provider?->rating_avg ?? 4.8), 1);
                     @endphp
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div class="space-y-1.5">
-                            <div class="flex items-center gap-2.5 flex-wrap">
-                                <h3 class="text-lg font-bold text-gray-900">{{ $serviceName }}</h3>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $statusBadgeClass }}">
-                                    {{ str_replace('_', ' ', $booking->status) }}
-                                </span>
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase {{ $paymentBadgeClass }}">
-                                    {{ $paymentBadgeLabel }}
-                                </span>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 booking-status-card status-{{ $booking->status }} p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                        <div class="space-y-2.5">
+                            <div>
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <h3 class="text-lg font-bold text-gray-900">{{ $serviceName }}</h3>
+                                    <span class="booking-status-chip px-2.5 py-0.5 text-[11px]">
+                                        <span class="booking-status-dot"></span>
+                                        {{ str_replace('_', ' ', $booking->status) }}
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 text-xs text-gray-400 font-mono mt-0.5">
+                                    <span>#{{ $shortRef }}</span>
+                                    <button type="button"
+                                            class="js-copy-booking-id inline-flex items-center gap-1 text-gray-400 hover:text-gray-600 transition"
+                                            data-copy-text="#{{ $shortRef }}"
+                                            title="Copy booking ID">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                        </svg>
+                                        <span class="js-copy-label font-sans text-[11px]"></span>
+                                    </button>
+                                </div>
                             </div>
 
-                            <div class="flex items-center gap-1.5 text-xs text-gray-400 font-mono">
-                                <span>#{{ $shortRef }}</span>
-                                <button type="button"
-                                        class="js-copy-booking-id inline-flex items-center gap-1 text-gray-400 hover:text-gray-600 transition"
-                                        data-copy-text="#{{ $shortRef }}"
-                                        title="Copy booking ID">
-                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            <div class="space-y-1.5 text-xs text-gray-600">
+                                <!-- Line 1: Calendar -->
+                                <div class="flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                     </svg>
-                                    <span class="js-copy-label font-sans text-[11px]"></span>
-                                </button>
-                            </div>
+                                    <span class="font-medium text-gray-800">{{ $booking->scheduled_start?->format('D, j M · g:i A') }}</span>
+                                </div>
 
-                            <p class="text-xs text-gray-600">
-                                Scheduled: <strong>{{ $booking->scheduled_start?->format('d M Y, h:i A') }}</strong> &middot;
-                                Address: {{ $booking->address?->line1 }}, {{ $booking->address?->city?->name }}
-                            </p>
-                            <p class="text-xs text-gray-600">
-                                @if ($booking->status === 'cancelled')
-                                    <span class="text-rose-700 font-semibold">Cancelled by you</span>
-                                    @if ($cancelledAt)
-                                        &middot; {{ $cancelledAt->format('d M Y, h:i A') }}
+                                <!-- Line 2: Pin + Shortened Address -->
+                                <div class="flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    <span>{{ $shortAddress }}</span>
+                                </div>
+
+                                <!-- Line 3: Person / Provider Avatar, Name & Rating -->
+                                <div class="flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                    @if ($booking->status === 'cancelled')
+                                        <span class="text-rose-700 font-semibold">Cancelled by you</span>
+                                        @if ($cancelledAt)
+                                            <span class="text-gray-500">&middot; {{ $cancelledAt->format('D, j M · g:i A') }}</span>
+                                        @endif
+                                    @elseif ($booking->provider)
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold inline-flex items-center justify-center">
+                                                {{ $providerInitials }}
+                                            </span>
+                                            <span class="font-semibold text-gray-800">{{ $providerName }}</span>
+                                            <span class="text-amber-500 font-semibold">★ {{ $providerRating }}</span>
+                                        </span>
+                                    @else
+                                        <span class="text-amber-700 font-medium">Searching nearby verified professionals...</span>
                                     @endif
-                                @elseif ($booking->provider)
-                                    Professional:
-                                    <strong class="text-indigo-700">{{ $booking->provider->display_name }}</strong>
-                                    ({{ $booking->provider->user?->phone }})
-                                @else
-                                    Professional:
-                                    <span class="text-amber-700 font-semibold">Searching nearby verified professionals...</span>
-                                @endif
-                            </p>
-                            @if ($isRefunded)
-                                <p class="text-xs text-emerald-700 font-medium">
-                                    Refund of ₹{{ number_format($refundAmount, 2) }} initiated &middot; 3–5 working days
-                                </p>
-                            @endif
+                                </div>
+                            </div>
                         </div>
 
                         <div class="text-left md:text-right space-y-2 shrink-0">
-                            <div class="text-xl font-extrabold text-gray-900 font-mono">
-                                ₹{{ number_format((float) $booking->total, 2) }}
+                            <div>
+                                <div class="text-xl font-bold text-gray-900 tabular-nums">
+                                    ₹{{ number_format((float) $booking->total, 2) }}
+                                </div>
+                                @if ($isRefunded)
+                                    <div class="text-[11px] font-medium text-emerald-700 mt-0.5">
+                                        Refund of ₹{{ number_format($refundAmount, 2) }} initiated &middot; 3–5 working days
+                                    </div>
+                                @elseif ($booking->status === 'cancelled' && $isCod)
+                                    <div class="text-[11px] text-gray-500 mt-0.5">COD cancelled</div>
+                                @else
+                                    <div class="text-[11px] font-medium {{ $isPaid ? 'text-emerald-700' : 'text-amber-700' }} mt-0.5">
+                                        {{ $isCod ? ($isPaid ? 'COD paid' : 'COD pending') : 'Paid online' }}
+                                    </div>
+                                @endif
                             </div>
-                            <div class="text-[11px] text-gray-500">
-                                Subtotal ₹{{ number_format((float) $booking->subtotal, 2) }} + GST ₹{{ number_format((float) $booking->tax, 2) }}
-                            </div>
+
+                            <details class="text-xs text-gray-500 md:inline-block text-left">
+                                <summary class="cursor-pointer select-none inline-flex items-center gap-1 text-[11px] text-gray-500 hover:text-gray-700 list-none">
+                                    <span>Price breakdown</span>
+                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                    </svg>
+                                </summary>
+                                <div class="mt-1.5 p-2.5 rounded-lg bg-gray-50 border border-gray-200 space-y-1 text-[11px] min-w-[190px] tabular-nums">
+                                    <div class="flex justify-between gap-4">
+                                        <span>Subtotal</span>
+                                        <span>₹{{ number_format((float) $booking->subtotal, 2) }}</span>
+                                    </div>
+                                    <div class="flex justify-between gap-4">
+                                        <span>GST (18%)</span>
+                                        <span>₹{{ number_format((float) $booking->tax, 2) }}</span>
+                                    </div>
+                                    @if ((float) $booking->discount > 0)
+                                        <div class="flex justify-between gap-4 text-emerald-700">
+                                            <span>Credits</span>
+                                            <span>-₹{{ number_format((float) $booking->discount, 2) }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            </details>
+
                             @if ($booking->status !== 'completed' && $booking->status !== 'cancelled')
-                                <div class="inline-block px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-mono">
-                                    Completion OTP: <strong>{{ $booking->completion_otp }}</strong>
+                                <div>
+                                    <div class="inline-block px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-mono">
+                                        Completion OTP: <strong>{{ $booking->completion_otp }}</strong>
+                                    </div>
                                 </div>
                             @endif
+
                             <div class="flex flex-wrap items-center md:justify-end gap-2 pt-1">
                                 <a href="{{ route('bookings.show', $booking->id) }}"
                                    class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">

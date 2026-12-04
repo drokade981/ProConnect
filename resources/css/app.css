@@ -2,3 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+.booking-status-card {
+    border-left-width: 8px;
+    border-left-color: #f59e0b;
+}
+
+.booking-status-card.status-completed {
+    border-left-color: #10b981;
+}
+
+.booking-status-card.status-cancelled,
+.booking-status-card.status-failed {
+    border-left-color: #f43f5e;
+}
+
+.booking-status-card.status-in_progress,
+.booking-status-card.status-en_route {
+    border-left-color: #3b82f6;
+}
+
+.booking-status-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full font-semibold uppercase bg-amber-50 text-amber-800;
+}
+
+.booking-status-dot {
+    @apply w-1.5 h-1.5 rounded-full bg-amber-500;
+}
+
+.status-completed .booking-status-chip {
+    @apply bg-emerald-50 text-emerald-700;
+}
+
+.status-completed .booking-status-dot {
+    @apply bg-emerald-500;
+}
+
+.status-cancelled .booking-status-chip,
+.status-failed .booking-status-chip {
+    @apply bg-rose-50 text-rose-700;
+}
+
+.status-cancelled .booking-status-dot,
+.status-failed .booking-status-dot {
+    @apply bg-rose-500;
+}
+
+.status-in_progress .booking-status-chip,
+.status-en_route .booking-status-chip {
+    @apply bg-blue-50 text-blue-700;
+}
+
+.status-in_progress .booking-status-dot,
+.status-en_route .booking-status-dot {
+    @apply bg-blue-500;
+}
+
