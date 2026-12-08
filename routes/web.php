@@ -48,6 +48,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-bookings', [CustomerBookingController::class, 'myBookings'])->name('bookings.my');
     Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show'])->name('bookings.show');
     Route::post('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::post('/bookings/{booking}/rate', [CustomerBookingController::class, 'rate'])->name('bookings.rate');
+    Route::post('/bookings/{booking}/reschedule', [CustomerBookingController::class, 'reschedule'])->name('bookings.reschedule');
+    Route::get('/bookings/{booking}/invoice', [CustomerBookingController::class, 'invoice'])->name('bookings.invoice');
+    Route::post('/bookings/{booking}/help', [CustomerBookingController::class, 'help'])->name('bookings.help');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');

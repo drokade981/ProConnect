@@ -27,13 +27,20 @@
                 @forelse ($bookings as $booking)
                     @php
                         $shortRef = strtoupper(substr($booking->id, 0, 8));
-                        $serviceName = $booking->items->first()?->service?->name ?? 'Hunar Service';
+                        $firstItem = $booking->items->first();
+                        $serviceId = $firstItem?->service_id;
+                        $serviceName = $firstItem?->service?->name ?? 'Hunar Service';
                         $isCod = $booking->payment?->method === 'cash';
                         $isPaid = $booking->payment?->status === 'captured';
                         $isRefunded = $booking->payment?->status === 'refunded';
                         $refundAmount = (float) ($booking->payment?->amount ?? $booking->total);
                         $cancelledAt = ($booking->statusHistory->where('to_status', 'cancelled')->last()?->created_at ?? $booking->updated_at);
                         $canCancel = in_array($booking->status, ['created', 'searching', 'assigned', 'accepted'], true);
+                        $canReschedule = in_array($booking->status, ['created', 'searching', 'assigned', 'accepted'], true);
+                        $isCompleted = $booking->status === 'completed';
+                        $isCancelled = in_array($booking->status, ['cancelled', 'failed'], true);
+                        $isActiveOrUpcoming = ! $isCompleted && ! $isCancelled;
+                        $providerPhone = $booking->provider?->user?->phone;
 
                         $shortAddress = collect([
                             \Illuminate\Support\Str::limit($booking->address?->line1, 28),
@@ -166,21 +173,108 @@
                             @endif
 
                             <div class="flex flex-wrap items-center md:justify-end gap-2 pt-1">
-                                <a href="{{ route('bookings.show', $booking->id) }}"
-                                   class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
-                                    View Details
-                                </a>
-                                @if ($canCancel)
-                                    <form method="POST" action="{{ route('bookings.cancel', $booking->id) }}"
-                                          onsubmit="return confirm('Are you sure you want to cancel this booking?');">
-                                        @csrf
-                                        <button type="submit"
-                                                class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
-                                            Cancel Booking
+                                @if ($isCompleted)
+                                    @if (! $booking->review)
+                                        <form method="POST" action="{{ route('bookings.rate', $booking->id) }}" class="inline-flex items-center gap-1.5 flex-wrap">
+                                            @csrf
+                                            <div class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200" aria-label="Rate 1 to 5 stars">
+                                                @for ($star = 1; $star <= 5; $star++)
+                                                    <button type="submit"
+                                                            name="rating"
+                                                            value="{{ $star }}"
+                                                            title="Rate {{ $star }} star{{ $star > 1 ? 's' : '' }}"
+                                                            class="js-star-btn text-amber-400 hover:text-amber-500 text-base leading-none transition focus:outline-none">
+                                                        &#9733;
+                                                    </button>
+                                                @endfor
+                                            </div>
+                                            <button type="submit" name="rating" value="5"
+                                                    class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                                Rate service
+                                            </button>
+                                        </form>
+                                    @else
+                                        <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold">
+                                            ★ {{ $booking->review->rating }}/5 Rated
+                                        </span>
+                                    @endif
+
+                                    <a href="{{ route('bookings.create', ['service_id' => $serviceId]) }}"
+                                       class="{{ $booking->review ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50' }} px-3 py-1.5 rounded-lg text-xs font-semibold transition">
+                                        Book again
+                                    </a>
+                                    <a href="{{ route('bookings.invoice', $booking->id) }}"
+                                       class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                                        Invoice
+                                    </a>
+                                @elseif ($isActiveOrUpcoming)
+                                    <a href="{{ route('bookings.show', $booking->id) }}"
+                                       class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                        Track professional
+                                    </a>
+                                    @if ($providerPhone)
+                                        <a href="tel:{{ $providerPhone }}"
+                                           class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                                            Call
+                                        </a>
+                                    @else
+                                        <span class="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-400 cursor-not-allowed"
+                                              title="Available once a professional accepts">
+                                            Call
+                                        </span>
+                                    @endif
+                                    @if ($canReschedule)
+                                        <button type="button"
+                                                onclick="document.getElementById('reschedule-box-{{ $booking->id }}').classList.toggle('hidden')"
+                                                class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                                            Reschedule
                                         </button>
-                                    </form>
+                                    @endif
+                                    @if ($canCancel)
+                                        <form method="POST" action="{{ route('bookings.cancel', $booking->id) }}"
+                                              onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
+                                                Cancel
+                                            </button>
+                                        </form>
+                                    @endif
+                                @elseif ($isCancelled)
+                                    <a href="{{ route('bookings.create', ['service_id' => $serviceId]) }}"
+                                       class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                        Book again
+                                    </a>
+                                    <a href="{{ route('bookings.show', $booking->id) }}#refund-status"
+                                       class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                                        Refund status
+                                    </a>
                                 @endif
+
+                                <a href="{{ route('bookings.show', $booking->id) }}#help"
+                                   class="px-2 py-1.5 text-xs font-medium text-gray-500 hover:text-indigo-600 hover:underline transition">
+                                    Help
+                                </a>
                             </div>
+
+                            @if ($canReschedule)
+                                <form id="reschedule-box-{{ $booking->id }}"
+                                      method="POST"
+                                      action="{{ route('bookings.reschedule', $booking->id) }}"
+                                      class="hidden mt-2 p-2.5 rounded-lg bg-gray-50 border border-gray-200 flex flex-wrap items-center md:justify-end gap-2">
+                                    @csrf
+                                    <input type="datetime-local"
+                                           name="scheduled_start"
+                                           required
+                                           min="{{ now()->addMinutes(30)->format('Y-m-d\TH:i') }}"
+                                           value="{{ $booking->scheduled_start?->format('Y-m-d\TH:i') }}"
+                                           class="rounded-lg border-gray-300 text-xs" />
+                                    <button type="submit"
+                                            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                        Save slot
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 @empty

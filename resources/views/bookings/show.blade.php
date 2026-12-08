@@ -80,7 +80,7 @@
                     </div>
                 </div>
 
-                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 min-w-[240px] space-y-2 text-sm">
+                <div id="refund-status" class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 min-w-[240px] space-y-2 text-sm">
                     <div class="flex items-baseline justify-between gap-4">
                         <span class="text-xs font-semibold uppercase tracking-wider text-indigo-900">Total</span>
                         <span class="text-2xl font-bold text-indigo-950 tabular-nums">₹{{ number_format((float) $booking->total, 2) }}</span>
@@ -229,6 +229,49 @@
                     @endforelse
                 </div>
             </div>
+
+            @if ($isCustomer)
+                <div id="help" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
+                    <div class="flex items-center justify-between gap-4">
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-900">Need Help with This Booking?</h4>
+                            <p class="text-xs text-gray-500">Raise a support ticket and our team will resolve your issue.</p>
+                        </div>
+                        @if ($booking->status === 'completed')
+                            <a href="{{ route('bookings.invoice', $booking->id) }}"
+                               class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                                View Invoice
+                            </a>
+                        @endif
+                    </div>
+
+                    <form method="POST" action="{{ route('bookings.help', $booking->id) }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                        @csrf
+                        <div>
+                            <label for="help_category" class="block text-xs font-semibold text-gray-600 mb-1">Issue Type</label>
+                            <select id="help_category" name="category" class="w-full rounded-lg border-gray-300 text-xs">
+                                <option value="refund">Refund / Payment</option>
+                                <option value="no_show">Professional Delay / No-show</option>
+                                <option value="quality">Service Quality</option>
+                                <option value="pricing">Pricing / Invoice</option>
+                                <option value="damage">Damage</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="help_description" class="block text-xs font-semibold text-gray-600 mb-1">Describe your issue</label>
+                            <input id="help_description" name="description" type="text" required placeholder="Tell us how we can help..."
+                                   class="w-full rounded-lg border-gray-300 text-xs" />
+                        </div>
+                        <div>
+                            <button type="submit"
+                                    class="w-full px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                Submit Help Request
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            @endif
         </div>
     </div>
 

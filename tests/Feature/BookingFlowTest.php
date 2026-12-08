@@ -311,10 +311,12 @@ class BookingFlowTest extends TestCase
         $customer->refresh();
         $this->assertEquals(10, $customer->credit_balance);
 
-        // /my-bookings shows Cancel Booking button while searching
+        // /my-bookings shows Cancel button & Track professional while searching
         $this->actingAs($customer)->get('/my-bookings')
             ->assertStatus(200)
-            ->assertSee('Cancel Booking');
+            ->assertSee('Track professional')
+            ->assertSee('Cancel')
+            ->assertSee('Help');
 
         // Customer cancels while searching -> cancelled, payment refunded, credits refunded
         $this->actingAs($customer)->postJson("/bookings/{$booking1Id}/cancel")
@@ -396,5 +398,72 @@ class BookingFlowTest extends TestCase
             ->assertJsonValidationErrors(['booking']);
 
         $this->assertEquals('in_progress', Booking::findOrFail($booking3Id)->status);
+    }
+
+    public function test_status_dependent_actions_rate_reschedule_invoice_and_help(): void
+    {
+        $customer = User::where('role', 'customer')->first();
+        $city = City::first();
+        $service = Service::active()->first();
+        $pro = $this->createApprovedProvider($service, '9877700077', 'pro7.actions@example.com', 'Actions Test Pro');
+
+        // 1. Upcoming booking -> Track professional, Call, Reschedule, Cancel, Help
+        $bookRes = $this->actingAs($customer)->postJson('/book', [
+            'service_id' => $service->id,
+            'quantity' => 1,
+            'scheduled_start' => now()->addHours(4)->format('Y-m-d H:i:s'),
+            'payment_method' => 'upi',
+            'city_id' => $city->id,
+            'pincode' => '560038',
+            'address_line1' => 'Flat 22, Indiranagar',
+        ])->assertStatus(201);
+
+        $bookingId = $bookRes->json('booking_id');
+        $newSlot = now()->addDays(2)->format('Y-m-d H:i:s');
+        $this->actingAs($customer)->post("/bookings/{$bookingId}/reschedule", [
+            'scheduled_start' => $newSlot,
+        ])->assertRedirect();
+        $this->assertEquals(
+            now()->parse($newSlot)->format('Y-m-d H:i'),
+            Booking::findOrFail($bookingId)->scheduled_start->format('Y-m-d H:i')
+        );
+
+        // 2. Complete booking -> Rate service, Book again, Invoice, Help
+        $offer = BookingAssignment::where('booking_id', $bookingId)->where('provider_id', $pro->user_id)->firstOrFail();
+        $this->actingAs($pro->user)->post("/provider/requests/{$offer->id}/accept")->assertRedirect();
+        $this->actingAs($pro->user)->post("/provider/bookings/{$bookingId}/start")->assertRedirect();
+        $otp = Booking::findOrFail($bookingId)->completion_otp;
+        $this->actingAs($pro->user)->post("/provider/bookings/{$bookingId}/complete", [
+            'completion_otp' => $otp,
+        ])->assertRedirect();
+
+        $this->actingAs($customer)->get('/my-bookings')
+            ->assertStatus(200)
+            ->assertSee('Rate service')
+            ->assertSee('Book again')
+            ->assertSee('Invoice')
+            ->assertSee('Help');
+
+        $this->actingAs($customer)->post("/bookings/{$bookingId}/rate", [
+            'rating' => 5,
+        ])->assertRedirect();
+        $this->assertDatabaseHas('reviews', [
+            'booking_id' => $bookingId,
+            'rating' => 5,
+        ]);
+
+        $this->actingAs($customer)->get("/bookings/{$bookingId}/invoice")
+            ->assertStatus(200)
+            ->assertSee('Tax Invoice');
+
+        // 3. Help ticket creation
+        $this->actingAs($customer)->post("/bookings/{$bookingId}/help", [
+            'category' => 'quality',
+            'description' => 'Need follow-up check.',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('support_tickets', [
+            'booking_id' => $bookingId,
+            'category' => 'quality',
+        ]);
     }
 }

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\BookingStatusHistory;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\Notification;
+use App\Models\Review;
 use App\Models\Service;
+use App\Models\SupportTicket;
 use App\Services\BookingDispatchService;
 use App\Services\BookingPricingService;
 use Illuminate\Http\JsonResponse;
@@ -151,7 +154,7 @@ class CustomerBookingController extends Controller
             return redirect()->route('provider.requests');
         }
 
-        $bookings = Booking::with(['items.service', 'provider.user', 'payment', 'address.city', 'statusHistory'])
+        $bookings = Booking::with(['items.service', 'provider.user', 'payment', 'address.city', 'statusHistory', 'review'])
             ->where('customer_id', Auth::id())
             ->latest()
             ->get();
@@ -202,5 +205,110 @@ class CustomerBookingController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    public function rate(Request $request, string $booking): RedirectResponse
+    {
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $bookingModel = Booking::with('provider')->findOrFail($booking);
+        abort_unless($bookingModel->customer_id === Auth::id(), 403);
+
+        if ($bookingModel->status !== 'completed') {
+            return back()->withErrors(['rating' => 'You can only rate completed services.']);
+        }
+
+        Review::updateOrCreate(
+            ['booking_id' => $bookingModel->id],
+            [
+                'customer_id' => Auth::id(),
+                'provider_id' => $bookingModel->provider_id,
+                'rating' => (int) $validated['rating'],
+                'comment' => $validated['comment'] ?? null,
+            ]
+        );
+
+        if ($bookingModel->provider) {
+            $avg = Review::where('provider_id', $bookingModel->provider_id)->avg('rating');
+            $count = Review::where('provider_id', $bookingModel->provider_id)->count();
+            $bookingModel->provider->update([
+                'rating_avg' => round((float) $avg, 2),
+                'rating_count' => $count,
+            ]);
+        }
+
+        return back()->with('success', 'Thank you for rating this service!');
+    }
+
+    public function reschedule(Request $request, string $booking): RedirectResponse
+    {
+        $validated = $request->validate([
+            'scheduled_start' => ['required', 'date', 'after:now'],
+        ]);
+
+        $bookingModel = Booking::with('items.service')->findOrFail($booking);
+        abort_unless($bookingModel->customer_id === Auth::id(), 403);
+
+        if (! in_array($bookingModel->status, ['created', 'searching', 'assigned', 'accepted'], true)) {
+            return back()->withErrors(['scheduled_start' => 'This booking can no longer be rescheduled.']);
+        }
+
+        $duration = $bookingModel->items->first()?->service?->duration_min ?? 45;
+        $newStart = now()->parse($validated['scheduled_start']);
+
+        $bookingModel->update([
+            'scheduled_start' => $newStart,
+            'scheduled_end' => $newStart->copy()->addMinutes($duration),
+        ]);
+
+        BookingStatusHistory::create([
+            'booking_id' => $bookingModel->id,
+            'from_status' => $bookingModel->status,
+            'to_status' => $bookingModel->status,
+            'changed_by' => Auth::id(),
+            'note' => 'Rescheduled by customer to ' . $newStart->format('d M Y, h:i A'),
+        ]);
+
+        return back()->with('success', 'Booking rescheduled to ' . $newStart->format('D, j M · g:i A') . '.');
+    }
+
+    public function invoice(string $booking): View
+    {
+        $bookingModel = Booking::with(['items.service', 'customer', 'provider.user', 'payment', 'address.city'])
+            ->findOrFail($booking);
+
+        $user = Auth::user();
+        abort_unless(
+            $bookingModel->customer_id === $user->id
+            || $bookingModel->provider_id === $user->id
+            || in_array($user->role, ['admin', 'support'], true),
+            403
+        );
+
+        return view('bookings.invoice', ['booking' => $bookingModel]);
+    }
+
+    public function help(Request $request, string $booking): RedirectResponse
+    {
+        $validated = $request->validate([
+            'category' => ['required', 'in:quality,pricing,no_show,damage,refund,other'],
+            'description' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $bookingModel = Booking::findOrFail($booking);
+        abort_unless($bookingModel->customer_id === Auth::id(), 403);
+
+        SupportTicket::create([
+            'booking_id' => $bookingModel->id,
+            'raised_by' => Auth::id(),
+            'category' => $validated['category'],
+            'description' => $validated['description'],
+            'status' => 'open',
+        ]);
+
+        return back()->with('success', 'Help request submitted! Our support team will reach out shortly.');
     }
 }
