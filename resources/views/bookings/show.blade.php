@@ -124,6 +124,96 @@
                 </div>
             </div>
 
+            <!-- Live Service Request Tracker -->
+            @php
+                $trackerStages = [
+                    ['key' => 'placed', 'label' => 'Request Placed'],
+                    ['key' => 'searching', 'label' => 'Finding Pro'],
+                    ['key' => 'accepted', 'label' => 'Pro Assigned'],
+                    ['key' => 'in_progress', 'label' => 'In Progress'],
+                    ['key' => 'completed', 'label' => 'Completed'],
+                ];
+                $currentStageIndex = match ($booking->status) {
+                    'created', 'searching' => 1,
+                    'assigned', 'accepted', 'en_route' => 2,
+                    'in_progress' => 3,
+                    'completed' => 4,
+                    default => -1,
+                };
+                $isTrackingLive = in_array($booking->status, ['created', 'searching', 'assigned', 'accepted', 'en_route', 'in_progress'], true);
+            @endphp
+            <div id="track-request"
+                 data-track-url="{{ route('bookings.track', $booking->id) }}"
+                 data-current-status="{{ $booking->status }}"
+                 class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                            Live Service Request Tracker
+                            @if ($isTrackingLive)
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-semibold">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse"></span>
+                                    Live
+                                </span>
+                            @endif
+                        </h4>
+                        <p class="text-xs text-gray-500 mt-0.5">
+                            @if ($booking->status === 'searching')
+                                Notified {{ $booking->assignments->count() }} nearby verified professional(s). Waiting for acceptance.
+                            @elseif (in_array($booking->status, ['assigned', 'accepted', 'en_route'], true))
+                                {{ $booking->provider?->display_name ?? 'A professional' }} accepted your request and is scheduled to arrive.
+                            @elseif ($booking->status === 'in_progress')
+                                Service is currently in progress. Share your Completion OTP once finished.
+                            @elseif ($booking->status === 'completed')
+                                Service completed successfully.
+                            @elseif ($booking->status === 'cancelled')
+                                This service request was cancelled.
+                            @endif
+                        </p>
+                    </div>
+                    <button type="button"
+                            id="js-refresh-track"
+                            class="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition">
+                        Refresh Status
+                    </button>
+                </div>
+
+                @if ($booking->status === 'cancelled' || $booking->status === 'failed')
+                    <div class="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                        Request {{ ucfirst($booking->status) }}
+                        @if ($cancelledAt)
+                            &middot; {{ $cancelledAt->format('D, j M · g:i A') }}
+                        @endif
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                        @foreach ($trackerStages as $idx => $stage)
+                            @php
+                                $done = $idx < $currentStageIndex || ($booking->status === 'completed' && $idx === 4);
+                                $active = $idx === $currentStageIndex && $booking->status !== 'completed';
+                            @endphp
+                            <div class="flex sm:flex-col items-center sm:items-start gap-3 sm:gap-1.5">
+                                <div class="flex items-center gap-2 w-full">
+                                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 {{ $done ? 'bg-emerald-600 text-white' : ($active ? 'bg-indigo-600 text-white ring-4 ring-indigo-100' : 'bg-gray-200 text-gray-500') }}">
+                                        @if ($done)
+                                            &#10003;
+                                        @else
+                                            {{ $idx + 1 }}
+                                        @endif
+                                    </span>
+                                    @if ($idx < 4)
+                                        <div class="hidden sm:block h-0.5 flex-1 {{ $done ? 'bg-emerald-500' : 'bg-gray-200' }}"></div>
+                                    @endif
+                                </div>
+                                <span class="text-xs font-semibold {{ $done ? 'text-emerald-700' : ($active ? 'text-indigo-700' : 'text-gray-400') }}">
+                                    {{ $stage['label'] }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
             <!-- Customer & Provider Info + Actions -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-2 text-sm">
@@ -290,5 +380,31 @@
                 } catch (e) {}
             });
         });
+
+        (function () {
+            const tracker = document.getElementById('track-request');
+            const refreshBtn = document.getElementById('js-refresh-track');
+            if (!tracker) return;
+
+            const trackUrl = tracker.getAttribute('data-track-url');
+            const initialStatus = tracker.getAttribute('data-current-status');
+
+            async function checkStatus(manual) {
+                if (!trackUrl) return;
+                try {
+                    const res = await fetch(trackUrl, { headers: { 'Accept': 'application/json' } });
+                    const data = await res.json();
+                    if (data && data.status && (data.status !== initialStatus || manual)) {
+                        window.location.reload();
+                    }
+                } catch (e) {}
+            }
+
+            refreshBtn?.addEventListener('click', () => checkStatus(true));
+
+            if (['created', 'searching', 'assigned', 'accepted', 'en_route', 'in_progress'].includes(initialStatus)) {
+                setInterval(() => checkStatus(false), 10000);
+            }
+        })();
     </script>
 </x-app-layout>

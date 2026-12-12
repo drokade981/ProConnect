@@ -9,7 +9,27 @@
 @endsection
 
 @section('content')
-    <div class="rounded-2xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 p-6">
+    <div class="rounded-2xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                @php
+                    $filterOptions = [
+                        'all' => 'All',
+                        'open' => 'Submitted',
+                        'in_progress' => 'In Review',
+                        'resolved' => 'Resolved',
+                        'closed' => 'Closed',
+                    ];
+                @endphp
+                @foreach ($filterOptions as $key => $label)
+                    <a href="{{ route('admin.tickets.index', $key === 'all' ? [] : ['status' => $key]) }}"
+                       class="px-3 py-1.5 rounded-lg font-semibold transition {{ ($status ?? 'all') === $key ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead class="text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-800 pb-3">
@@ -55,22 +75,41 @@
                                 {{ $ticket->description }}
                             </td>
                             <td class="py-4 px-3">
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $ticket->status === 'resolved' ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white' : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' }}">
-                                    {{ $ticket->status }}
+                                @php
+                                    $statusLabel = match ($ticket->status) {
+                                        'open' => 'Submitted',
+                                        'in_progress' => 'In Review',
+                                        'resolved' => 'Resolved',
+                                        'closed' => 'Closed',
+                                        default => ucfirst(str_replace('_', ' ', $ticket->status)),
+                                    };
+                                    $statusBadge = match ($ticket->status) {
+                                        'resolved' => 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white',
+                                        'in_progress' => 'bg-gradient-to-r from-blue-500 to-indigo-500 text-white',
+                                        'closed' => 'bg-slate-700 text-slate-200',
+                                        default => 'bg-gradient-to-r from-amber-500 to-orange-500 text-white',
+                                    };
+                                @endphp
+                                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $statusBadge }}">
+                                    {{ $statusLabel }}
                                 </span>
                             </td>
                             <td class="py-4 px-3 text-right">
-                                @if ($ticket->status !== 'resolved')
-                                    <form method="POST" action="{{ route('admin.tickets.update', $ticket->id) }}" class="inline">
-                                        @csrf
-                                        <input type="hidden" name="status" value="resolved">
-                                        <button type="submit" class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white shadow-md shadow-emerald-500/20 hover:-translate-y-0.5 transition-all duration-200">
-                                            Mark Resolved
-                                        </button>
-                                    </form>
-                                @else
-                                    <span class="text-xs text-slate-500 font-mono">Resolved</span>
-                                @endif
+                                <form method="POST" action="{{ route('admin.tickets.update', $ticket->id) }}" class="inline-flex items-center justify-end gap-2">
+                                    @csrf
+                                    <select name="status"
+                                            style="background-color: #0f172a; color: #f8fafc;"
+                                            class="rounded-lg border border-slate-700 text-xs font-medium pl-3 pr-8 py-1.5 min-w-[120px] focus:ring-indigo-500 focus:border-indigo-500">
+                                        <option value="open" class="bg-slate-900 text-white" @selected($ticket->status === 'open')>Submitted</option>
+                                        <option value="in_progress" class="bg-slate-900 text-white" @selected($ticket->status === 'in_progress')>In Review</option>
+                                        <option value="resolved" class="bg-slate-900 text-white" @selected($ticket->status === 'resolved')>Resolved</option>
+                                        <option value="closed" class="bg-slate-900 text-white" @selected($ticket->status === 'closed')>Closed</option>
+                                    </select>
+                                    <button type="submit"
+                                            class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition">
+                                        Update
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     @empty

@@ -419,6 +419,20 @@ class BookingFlowTest extends TestCase
         ])->assertStatus(201);
 
         $bookingId = $bookRes->json('booking_id');
+        $shortRef = strtoupper(substr($bookingId, 0, 8));
+
+        // Live tracking endpoint & tracker UI
+        $this->actingAs($customer)->get("/bookings/{$bookingId}")
+            ->assertStatus(200)
+            ->assertSee('Live Service Request Tracker');
+        $this->actingAs($customer)->getJson("/bookings/{$bookingId}/track")
+            ->assertStatus(200)
+            ->assertJson(['status' => 'searching']);
+        $this->actingAs($customer)->get('/track-request')
+            ->assertStatus(200)
+            ->assertSee('Track Service Request')
+            ->assertSee($shortRef);
+
         $newSlot = now()->addDays(2)->format('Y-m-d H:i:s');
         $this->actingAs($customer)->post("/bookings/{$bookingId}/reschedule", [
             'scheduled_start' => $newSlot,
@@ -465,5 +479,26 @@ class BookingFlowTest extends TestCase
             'booking_id' => $bookingId,
             'category' => 'quality',
         ]);
+
+        // Filed dispute/help request appears on /track-request and can be reopened when closed/resolved
+        $this->actingAs($customer)->get('/track-request')
+            ->assertStatus(200)
+            ->assertSee('My Disputes')
+            ->assertSee('Need follow-up check.');
+
+        $ticket = \App\Models\SupportTicket::where('booking_id', $bookingId)->firstOrFail();
+        $ticket->update(['status' => 'closed', 'resolved_at' => now()]);
+
+        $this->actingAs($customer)->get('/track-request')
+            ->assertStatus(200)
+            ->assertSee('Reopen Ticket');
+
+        $this->actingAs($customer)->post("/tickets/{$ticket->id}/reopen")->assertRedirect();
+        $ticket->refresh();
+        $this->assertEquals('open', $ticket->status);
+        $this->assertNull($ticket->resolved_at);
+
+        // Unrelated user cannot reopen someone else's ticket
+        $this->actingAs($pro->user)->post("/tickets/{$ticket->id}/reopen")->assertStatus(403);
     }
 }

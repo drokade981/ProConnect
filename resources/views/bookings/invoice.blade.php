@@ -14,13 +14,16 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 space-y-6">
+    <div class="py-8 print:py-0">
+        <div class="max-w-3xl mx-auto sm:px-6 lg:px-8 print:px-0 print:max-w-none">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 space-y-6 print:shadow-none print:border-0 print:p-4">
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-gray-200 pb-6">
-                    <div>
-                        <div class="text-2xl font-extrabold text-indigo-600">HunarApp</div>
-                        <p class="text-xs text-gray-500 mt-1">Verified Home &amp; Professional Services</p>
+                    <div class="flex items-center gap-3">
+                        <img src="{{ asset('images/hunar-logo.jpg') }}" alt="HunarApp Logo" class="w-11 h-11 rounded-xl object-cover shadow-sm" />
+                        <div>
+                            <div class="text-2xl font-extrabold text-indigo-600 leading-tight">{{ config('app.name', 'HunarApp') }}</div>
+                            <p class="text-xs text-gray-500 mt-0.5">Verified Home &amp; Professional Services</p>
+                        </div>
                     </div>
                     <div class="text-left sm:text-right text-xs text-gray-600 space-y-1">
                         <div class="font-bold text-gray-900 text-sm">INVOICE</div>

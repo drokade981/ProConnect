@@ -162,6 +162,30 @@ class CustomerBookingController extends Controller
         return view('bookings.index', compact('bookings'));
     }
 
+    public function trackPage(): View|RedirectResponse
+    {
+        if (Auth::user()?->role === 'provider') {
+            return redirect()->route('provider.requests');
+        }
+
+        $allBookings = Booking::with(['items.service', 'provider.user', 'assignments', 'address.city', 'statusHistory'])
+            ->where('customer_id', Auth::id())
+            ->latest()
+            ->take(15)
+            ->get();
+
+        $activeStatuses = ['created', 'searching', 'assigned', 'accepted', 'en_route', 'in_progress'];
+        $activeBookings = $allBookings->filter(fn ($b) => in_array($b->status, $activeStatuses, true))->values();
+        $recentBookings = $allBookings->reject(fn ($b) => in_array($b->status, $activeStatuses, true))->values();
+
+        $disputes = SupportTicket::with(['booking.items.service', 'assignedToUser'])
+            ->where('raised_by', Auth::id())
+            ->latest()
+            ->get();
+
+        return view('bookings.track', compact('activeBookings', 'recentBookings', 'disputes'));
+    }
+
     public function show(string $id): View
     {
         $booking = Booking::with([
@@ -188,6 +212,27 @@ class CustomerBookingController extends Controller
             ->first();
 
         return view('bookings.show', compact('booking', 'isCustomer', 'isAssignedProvider', 'providerOffer'));
+    }
+
+    public function track(string $booking): JsonResponse
+    {
+        $bookingModel = Booking::with(['provider.user', 'assignments'])->findOrFail($booking);
+        $user = Auth::user();
+
+        $isAuthorized = $bookingModel->customer_id === $user->id
+            || $bookingModel->provider_id === $user->id
+            || $bookingModel->assignments->contains('provider_id', $user->id)
+            || in_array($user->role, ['admin', 'support'], true);
+
+        abort_unless($isAuthorized, 403);
+
+        return response()->json([
+            'status' => $bookingModel->status,
+            'status_label' => ucfirst(str_replace('_', ' ', $bookingModel->status)),
+            'provider_name' => $bookingModel->provider?->display_name,
+            'provider_phone' => $bookingModel->provider?->user?->phone,
+            'updated_at' => $bookingModel->updated_at?->toIso8601String(),
+        ]);
     }
 
     public function cancel(Request $request, string $booking, BookingDispatchService $dispatchService): JsonResponse|RedirectResponse
@@ -310,5 +355,24 @@ class CustomerBookingController extends Controller
         ]);
 
         return back()->with('success', 'Help request submitted! Our support team will reach out shortly.');
+    }
+
+    public function reopenTicket(string $ticket): RedirectResponse
+    {
+        $ticketModel = SupportTicket::findOrFail($ticket);
+        abort_unless($ticketModel->raised_by === Auth::id(), 403);
+
+        if (! in_array($ticketModel->status, ['resolved', 'closed'], true)) {
+            return back()->withErrors(['ticket' => 'Only resolved or closed tickets can be reopened.']);
+        }
+
+        $ticketModel->update([
+            'status' => 'open',
+            'resolved_at' => null,
+        ]);
+
+        $shortRef = strtoupper(substr($ticketModel->id, 0, 8));
+
+        return back()->with('success', "Ticket #{$shortRef} has been reopened.");
     }
 }
