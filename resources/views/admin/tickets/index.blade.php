@@ -71,8 +71,21 @@
                                     General
                                 @endif
                             </td>
-                            <td class="py-4 px-3 max-w-xs truncate text-slate-400">
-                                {{ $ticket->description }}
+                            <td class="py-4 px-3 max-w-xs text-slate-400">
+                                <div class="text-slate-200">{{ $ticket->description }}</div>
+                                @if ($ticket->messages->isNotEmpty())
+                                    <div class="mt-2 space-y-1.5 border-l-2 border-slate-700 pl-2.5">
+                                        @foreach ($ticket->messages as $msg)
+                                            <div class="text-[11px] leading-snug">
+                                                <span class="font-bold {{ $msg->sender_role === 'customer' ? 'text-amber-400' : 'text-emerald-400' }}">
+                                                    {{ $msg->sender_role === 'customer' ? ($msg->sender?->full_name ?? 'Customer') : 'Admin' }}
+                                                    ({{ ucfirst(str_replace('_', ' ', $msg->action)) }}):
+                                                </span>
+                                                <span class="text-slate-300">{{ $msg->message }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-4 px-3">
                                 @php
@@ -95,20 +108,29 @@
                                 </span>
                             </td>
                             <td class="py-4 px-3 text-right">
-                                <form method="POST" action="{{ route('admin.tickets.update', $ticket->id) }}" class="inline-flex items-center justify-end gap-2">
+                                <form method="POST" action="{{ route('admin.tickets.update', $ticket->id) }}" class="inline-flex flex-col items-end gap-2">
                                     @csrf
-                                    <select name="status"
-                                            style="background-color: #0f172a; color: #f8fafc;"
-                                            class="rounded-lg border border-slate-700 text-xs font-medium pl-3 pr-8 py-1.5 min-w-[120px] focus:ring-indigo-500 focus:border-indigo-500">
-                                        <option value="open" class="bg-slate-900 text-white" @selected($ticket->status === 'open')>Submitted</option>
-                                        <option value="in_progress" class="bg-slate-900 text-white" @selected($ticket->status === 'in_progress')>In Review</option>
-                                        <option value="resolved" class="bg-slate-900 text-white" @selected($ticket->status === 'resolved')>Resolved</option>
-                                        <option value="closed" class="bg-slate-900 text-white" @selected($ticket->status === 'closed')>Closed</option>
-                                    </select>
-                                    <button type="submit"
-                                            class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition">
-                                        Update
-                                    </button>
+                                    <div class="inline-flex items-center gap-2">
+                                        <select name="status"
+                                                onchange="const inp = this.closest('form').querySelector('.js-admin-ticket-msg'); if (inp) inp.required = (this.value === 'resolved');"
+                                                style="background-color: #0f172a; color: #f8fafc;"
+                                                class="rounded-lg border border-slate-700 text-xs font-medium pl-3 pr-8 py-1.5 min-w-[120px] focus:ring-indigo-500 focus:border-indigo-500">
+                                            <option value="open" class="bg-slate-900 text-white" @selected($ticket->status === 'open')>Submitted</option>
+                                            <option value="in_progress" class="bg-slate-900 text-white" @selected($ticket->status === 'in_progress')>In Review</option>
+                                            <option value="resolved" class="bg-slate-900 text-white" @selected($ticket->status === 'resolved')>Resolved</option>
+                                            <option value="closed" class="bg-slate-900 text-white" @selected($ticket->status === 'closed')>Closed</option>
+                                        </select>
+                                        <button type="submit"
+                                                class="px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/20 transition">
+                                            Update
+                                        </button>
+                                    </div>
+                                    <input type="text"
+                                           name="message"
+                                           @required($ticket->status === 'resolved')
+                                           placeholder="Resolution / update note..."
+                                           style="background-color: #0f172a; color: #f8fafc;"
+                                           class="js-admin-ticket-msg w-56 rounded-lg border border-slate-700 text-[11px] px-2.5 py-1 placeholder-slate-500 focus:ring-indigo-500 focus:border-indigo-500" />
                                 </form>
                             </td>
                         </tr>

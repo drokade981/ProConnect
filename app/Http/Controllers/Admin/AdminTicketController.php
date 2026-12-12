@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SupportTicket;
+use App\Models\SupportTicketMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,7 @@ class AdminTicketController extends Controller
     {
         $status = $request->query('status', 'all');
 
-        $query = SupportTicket::with(['booking', 'raisedByUser', 'assignedToUser'])->latest();
+        $query = SupportTicket::with(['booking', 'raisedByUser', 'assignedToUser', 'messages.sender'])->latest();
 
         if ($status !== 'all') {
             $query->where('status', $status);
@@ -34,18 +35,31 @@ class AdminTicketController extends Controller
      */
     public function update(Request $request, string $id): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'status' => 'required|in:open,in_progress,resolved,closed',
+            'message' => 'required_if:status,resolved|nullable|string|max:1000',
+        ], [
+            'message.required_if' => 'Please provide a resolution message when marking a ticket as Resolved.',
         ]);
 
         $ticket = SupportTicket::findOrFail($id);
         $ticket->update([
-            'status' => $request->status,
+            'status' => $validated['status'],
             'assigned_to' => Auth::id(),
-            'resolved_at' => in_array($request->status, ['resolved', 'closed']) ? now() : null,
+            'resolved_at' => in_array($validated['status'], ['resolved', 'closed']) ? now() : null,
         ]);
 
-        return back()->with('success', "Ticket status updated to {$request->status}.");
+        if (! empty(trim((string) ($validated['message'] ?? '')))) {
+            SupportTicketMessage::create([
+                'support_ticket_id' => $ticket->id,
+                'sender_id' => Auth::id(),
+                'sender_role' => Auth::user()->role ?? 'admin',
+                'action' => $validated['status'] === 'resolved' ? 'resolved' : 'status_update',
+                'message' => trim($validated['message']),
+            ]);
+        }
+
+        return back()->with('success', "Ticket status updated to {$validated['status']}.");
     }
 }
 

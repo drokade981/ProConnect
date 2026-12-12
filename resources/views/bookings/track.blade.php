@@ -90,13 +90,11 @@
                             </div>
                             <div class="flex flex-wrap items-center gap-2 shrink-0">
                                 @if (in_array($ticket->status, ['resolved', 'closed'], true))
-                                    <form method="POST" action="{{ route('tickets.reopen', $ticket->id) }}">
-                                        @csrf
-                                        <button type="submit"
-                                                class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
-                                            Reopen Ticket
-                                        </button>
-                                    </form>
+                                    <button type="button"
+                                            onclick="document.getElementById('reopen-form-{{ $ticket->id }}').classList.toggle('hidden')"
+                                            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                        Reopen Ticket
+                                    </button>
                                 @endif
                                 @if ($ticket->booking_id)
                                     <a href="{{ route('bookings.show', $ticket->booking_id) }}"
@@ -106,6 +104,43 @@
                                 @endif
                             </div>
                         </div>
+
+                        @if ($ticket->messages->isNotEmpty())
+                            <div class="rounded-lg bg-gray-50 border border-gray-200 p-3.5 space-y-2">
+                                <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Ticket Updates &amp; Messages</div>
+                                @foreach ($ticket->messages as $msg)
+                                    <div class="text-xs flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-gray-200/70 last:border-0 pb-1.5 last:pb-0">
+                                        <div>
+                                            <span class="font-bold {{ $msg->sender_role === 'customer' ? 'text-amber-700' : 'text-emerald-700' }}">
+                                                {{ $msg->sender_role === 'customer' ? 'You' : 'Support Team' }}
+                                                ({{ ucfirst(str_replace('_', ' ', $msg->action)) }}):
+                                            </span>
+                                            <span class="text-gray-700">{{ $msg->message }}</span>
+                                        </div>
+                                        <span class="text-[11px] text-gray-400 shrink-0">{{ $msg->created_at?->format('D, j M · g:i A') }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if (in_array($ticket->status, ['resolved', 'closed'], true))
+                            <form id="reopen-form-{{ $ticket->id }}"
+                                  method="POST"
+                                  action="{{ route('tickets.reopen', $ticket->id) }}"
+                                  class="hidden pt-2 flex flex-col sm:flex-row gap-2">
+                                @csrf
+                                <input type="text"
+                                       name="message"
+                                       required
+                                       minlength="3"
+                                       placeholder="Explain why you are reopening this ticket..."
+                                       class="flex-1 rounded-lg border-gray-300 text-xs focus:border-indigo-500 focus:ring-indigo-500" />
+                                <button type="submit"
+                                        class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition shrink-0">
+                                    Submit &amp; Reopen
+                                </button>
+                            </form>
+                        @endif
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             @foreach ($disputeStages as $idx => $dStage)

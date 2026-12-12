@@ -10,6 +10,7 @@ use App\Models\Notification;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\SupportTicket;
+use App\Models\SupportTicketMessage;
 use App\Services\BookingDispatchService;
 use App\Services\BookingPricingService;
 use Illuminate\Http\JsonResponse;
@@ -178,7 +179,7 @@ class CustomerBookingController extends Controller
         $activeBookings = $allBookings->filter(fn ($b) => in_array($b->status, $activeStatuses, true))->values();
         $recentBookings = $allBookings->reject(fn ($b) => in_array($b->status, $activeStatuses, true))->values();
 
-        $disputes = SupportTicket::with(['booking.items.service', 'assignedToUser'])
+        $disputes = SupportTicket::with(['booking.items.service', 'assignedToUser', 'messages.sender'])
             ->where('raised_by', Auth::id())
             ->latest()
             ->get();
@@ -357,7 +358,7 @@ class CustomerBookingController extends Controller
         return back()->with('success', 'Help request submitted! Our support team will reach out shortly.');
     }
 
-    public function reopenTicket(string $ticket): RedirectResponse
+    public function reopenTicket(Request $request, string $ticket): RedirectResponse
     {
         $ticketModel = SupportTicket::findOrFail($ticket);
         abort_unless($ticketModel->raised_by === Auth::id(), 403);
@@ -366,9 +367,23 @@ class CustomerBookingController extends Controller
             return back()->withErrors(['ticket' => 'Only resolved or closed tickets can be reopened.']);
         }
 
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'min:3', 'max:1000'],
+        ], [
+            'message.required' => 'Please enter a reason for reopening this ticket.',
+        ]);
+
         $ticketModel->update([
             'status' => 'open',
             'resolved_at' => null,
+        ]);
+
+        SupportTicketMessage::create([
+            'support_ticket_id' => $ticketModel->id,
+            'sender_id' => Auth::id(),
+            'sender_role' => 'customer',
+            'action' => 'reopened',
+            'message' => trim($validated['message']),
         ]);
 
         $shortRef = strtoupper(substr($ticketModel->id, 0, 8));

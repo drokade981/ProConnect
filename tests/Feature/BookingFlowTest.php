@@ -487,18 +487,50 @@ class BookingFlowTest extends TestCase
             ->assertSee('Need follow-up check.');
 
         $ticket = \App\Models\SupportTicket::where('booking_id', $bookingId)->firstOrFail();
-        $ticket->update(['status' => 'closed', 'resolved_at' => now()]);
+
+        // Admin resolving ticket requires a resolution message
+        $admin = User::where('role', 'admin')->first();
+        if ($admin) {
+            $this->actingAs($admin)->post("/admin/tickets/{$ticket->id}", [
+                'status' => 'resolved',
+            ])->assertSessionHasErrors(['message']);
+
+            $this->actingAs($admin)->post("/admin/tickets/{$ticket->id}", [
+                'status' => 'resolved',
+                'message' => 'Issued partial refund and scheduled free revisit.',
+            ])->assertRedirect();
+
+            $this->assertEquals('resolved', $ticket->fresh()->status);
+        } else {
+            $ticket->update(['status' => 'resolved', 'resolved_at' => now()]);
+        }
 
         $this->actingAs($customer)->get('/track-request')
             ->assertStatus(200)
             ->assertSee('Reopen Ticket');
 
-        $this->actingAs($customer)->post("/tickets/{$ticket->id}/reopen")->assertRedirect();
+        // Reopening requires a reason message
+        $this->actingAs($customer)->post("/tickets/{$ticket->id}/reopen", [])
+            ->assertSessionHasErrors(['message']);
+
+        $this->actingAs($customer)->post("/tickets/{$ticket->id}/reopen", [
+            'message' => 'Issue still persists after revisit.',
+        ])->assertRedirect();
+
         $ticket->refresh();
         $this->assertEquals('open', $ticket->status);
         $this->assertNull($ticket->resolved_at);
 
+        // Both admin resolution message and user reopen message are displayed on the ticket
+        $trackHtml = $this->actingAs($customer)->get('/track-request')->assertStatus(200);
+        $trackHtml->assertSee('Issue still persists after revisit.');
+        if ($admin) {
+            $trackHtml->assertSee('Issued partial refund and scheduled free revisit.');
+        }
+
         // Unrelated user cannot reopen someone else's ticket
-        $this->actingAs($pro->user)->post("/tickets/{$ticket->id}/reopen")->assertStatus(403);
+        $this->actingAs($pro->user)->post("/tickets/{$ticket->id}/reopen", [
+            'message' => 'Unauthorized reopen',
+        ])->assertStatus(403);
     }
 }
