@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Track Service Request
+                Help, Disputes &amp; Live Tracking
             </h2>
             <a href="{{ route('bookings.my') }}" class="text-sm font-semibold text-indigo-600 hover:underline">
                 All My Bookings &rarr;

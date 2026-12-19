@@ -430,7 +430,7 @@ class BookingFlowTest extends TestCase
             ->assertJson(['status' => 'searching']);
         $this->actingAs($customer)->get('/track-request')
             ->assertStatus(200)
-            ->assertSee('Track Service Request')
+            ->assertSee('Live Tracking')
             ->assertSee($shortRef);
 
         $newSlot = now()->addDays(2)->format('Y-m-d H:i:s');
